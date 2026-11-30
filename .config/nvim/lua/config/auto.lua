@@ -227,6 +227,21 @@ autocmd("FileType", {
     end,
 })
 
+-- Herdr の edit_scrollback (prefix+e) で開くスクロールバックの一時ファイル。
+-- 閲覧・コピー専用なので最新出力 (末尾) から始め、q / :q で Neovim ごと閉じる
+-- (通常の :q は BufQ で [No Name] が残り、Herdr のペインが閉じないため)。
+autocmd("BufReadPost", {
+    group = augroup("HerdrScrollback", { clear = true }),
+    pattern = "herdr-scrollback-*.txt",
+    callback = function(args)
+        vim.bo[args.buf].modifiable = false
+        vim.bo[args.buf].readonly = true
+        vim.cmd("normal! G")
+        vim.keymap.set("n", "q", "<cmd>qa!<cr>", { buffer = args.buf, desc = "Close scrollback" })
+        vim.cmd([[cnoreabbrev <buffer> <expr> q getcmdtype() == ':' && getcmdline() ==# 'q' ? 'qa!' : 'q']])
+    end,
+})
+
 -- bufferline 対応: :q でバッファを閉じる
 --   複数バッファ → 現バッファ削除、次のバッファへ
 --   最後の1バッファ → [No Name] に置き換えてレイアウト維持

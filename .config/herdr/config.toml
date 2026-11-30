@@ -58,6 +58,9 @@ remove_worktree = "prefix+ctrl+d"
 
 # tmux の copy-mode / zoom / detach に相当する操作
 copy_mode = "prefix+["
+# copy mode には行番号・count・:N が無いため、行番号ジャンプしたいときは
+# スクロールバックを $EDITOR (nvim) で開く。nvim 側の設定は config/auto.lua。
+edit_scrollback = "prefix+e"
 zoom = "prefix+z"
 detach = "prefix+q"
 reload_config = "prefix+shift+r"
