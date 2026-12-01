@@ -476,8 +476,3 @@ ignore 判定は `git ls-files --others --ignored` に任せるのでグロー�
 
 `.envrc` は読み込み時に実行されるコードなので、自分が把握していないブランチを worktree に
 checkout する場合は中身を見てから使うこと (このスクリプトは無条件に allow する)。
-
-#### 3. serena MCP の登録
-
-`claude mcp add` の既定スコープ (local) は「そのディレクトリ」に紐づくので、worktree ごとに
-登録し直す必要がある。`claude mcp get serena` で既に登録済みなら何もしない。

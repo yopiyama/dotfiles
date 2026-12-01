@@ -3,10 +3,9 @@
 #
 #   worktree_sync.sh [--dry-run] [<worktree パス>]   (省略時は $PWD)
 #
-# やることは 3 つ:
+# やることは 2 つ:
 #   1. .env などの gitignore されたローカル設定をメイン worktree からリンクする
 #   2. direnv / mise の許可を通し、mise のツールを揃える
-#   3. serena MCP を登録する (Claude Code の local scope はディレクトリに紐づくため)
 #
 # - メイン worktree 側の実体へシンボリックリンクを張る。片方で書き換えれば全 worktree に
 #   反映され、古いコピーが残らない (worktree 側のツールが .env を書き換えるとメインにも
@@ -136,21 +135,5 @@ if [ "$has_mise_config" -eq 1 ]; then
     mise install -C "$target" || echo "  [FAIL] mise install" >&2
   fi
 fi
-
-# --- serena MCP の登録 --------------------------------------------------------
-# claude mcp add の既定スコープ (local) は「そのディレクトリ」に紐づくので worktree ごとに要る。
-# 既に登録済みなら claude mcp add も no-op だが、余計な出力を避けるため get で先に見る。
-# if command -v claude >/dev/null 2>&1; then
-#   if ! (cd "$target" && claude mcp get serena >/dev/null 2>&1); then
-#     if [ "$DRY_RUN" -eq 1 ]; then
-#       echo "  DRY: claude mcp add serena (cwd: $target)"
-#     elif (cd "$target" && claude mcp add serena -- uvx --from git+https://github.com/oraios/serena \
-#             serena start-mcp-server --context claude-code --project "$target" >/dev/null 2>&1); then
-#       echo "  claude mcp add: serena"
-#     else
-#       echo "  [FAIL] claude mcp add serena" >&2
-#     fi
-#   fi
-# fi
 
 exit 0
