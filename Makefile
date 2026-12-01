@@ -1,6 +1,7 @@
 DOTFILES_DIR := $(shell cd "$(dir $(lastword $(MAKEFILE_LIST)))" && pwd)
 NIX_DARWIN_DIR := $(DOTFILES_DIR)/nix/nix-darwin
 LINK_SH := $(DOTFILES_DIR)/scripts/link.sh
+RAYCAST_EXT_DIR := $(DOTFILES_DIR)/raycast/extensions
 
 NIX_INSTALLER_URL := https://artifacts.nixos.org/nix-installer
 NIX_DAEMON_SH := /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
@@ -26,7 +27,7 @@ CHECK_PROFILE = \
 	fi
 
 .DEFAULT_GOAL := help
-.PHONY: help setup apply install-nix link link-dry codex-sync codex-sync-dry rebuild dry-run update update-lock doctor omp-check
+.PHONY: help setup apply install-nix link link-dry codex-sync codex-sync-dry rebuild raycast-build dry-run update update-lock doctor omp-check
 
 # setup は install-nix → link → rebuild の順序に意味がある (link が Homebrew 本体を
 # 用意し、rebuild がその上に cask/brew を宣言的に入れる) ため並列実行させない。
@@ -45,7 +46,8 @@ help:
 	@echo "  make link-dry    - link の内容を表示するだけ (何も変更しない)"
 	@echo "  make codex-sync  - 共有 Codex 設定を ~/.codex/config.toml に反映"
 	@echo "  make codex-sync-dry - Codex 設定の反映予定を表示するだけ"
-	@echo "  make rebuild     - darwin-rebuild switch *PROFILE 必須"
+	@echo "  make rebuild     - darwin-rebuild switch → raycast-build *PROFILE 必須"
+	@echo "  make raycast-build - 自作 Raycast 拡張 (raycast/extensions/*) をビルド"
 	@echo "  make dry-run     - darwin-rebuild の評価だけ確認 (activate しない) *PROFILE 必須"
 	@echo "  make update      - パッケージ更新 (update-lock → rebuild) *PROFILE 必須"
 	@echo "  make update-lock - flake.lock だけ更新 (activate しない)"
@@ -113,6 +115,23 @@ rebuild:
 		out="$$(nix $(NIX_FLAGS) build --no-link --print-out-paths $(NIX_DARWIN_DIR)#darwinConfigurations.$(PROFILE).system)" && \
 		sudo "$$out/sw/bin/darwin-rebuild" switch --flake $(NIX_DARWIN_DIR)#$(PROFILE); \
 	fi
+	@$(MAKE) raycast-build
+
+# ray build (dev) は Raycast の拡張ディレクトリへ出力するので、ビルドすると Raycast に反映される。
+# npm install は lockfile どおりに揃っていれば何もしない。npm ci は毎回 node_modules を
+# 消して入れ直すうえ、途中で失敗すると node_modules が無い状態で終わるので使わない。
+# npm は mise 経由なので、初回 setup 直後など PATH に無い場合はスキップする。
+raycast-build:
+	@if ! command -v npm >/dev/null 2>&1; then \
+		echo "npm が見つからないので Raycast 拡張のビルドをスキップします"; \
+		exit 0; \
+	fi; \
+	for dir in $(RAYCAST_EXT_DIR)/*/; do \
+		echo "--- Raycast 拡張: $$(basename "$$dir") ---"; \
+		( cd "$$dir" && \
+			npm install --no-audit --no-fund && \
+			npm run build -- --exit-on-error --non-interactive ) || exit 1; \
+	done
 
 dry-run:
 	@$(CHECK_PROFILE)

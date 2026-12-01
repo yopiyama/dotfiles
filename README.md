@@ -29,6 +29,7 @@ make link        # symlink 作成 + Homebrew 本体の準備
 make link-dry    # 何も変更せず、実行内容だけ表示
 make codex-sync  # 共有 Codex 設定だけを ~/.codex/config.toml に反映
 make codex-sync-dry # Codex 設定の反映予定だけを表示
+make raycast-build # 自作 Raycast 拡張をビルドして Raycast に反映 (rebuild の最後にも実行)
 make doctor      # 前提コマンドと symlink の状態を確認
 ```
 
