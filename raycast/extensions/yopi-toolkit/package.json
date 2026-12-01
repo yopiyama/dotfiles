@@ -1,0 +1,140 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "yopi-toolkit",
+  "title": "Yopi Toolkit",
+  "description": "JWT, datetime, UUID, URL, hash, Base64, hex and JSON utilities",
+  "icon": "extension-icon.png",
+  "author": "Yopiyama",
+  "platforms": [
+    "macOS",
+    "Windows"
+  ],
+  "categories": [
+    "Developer Tools"
+  ],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "jwt-decode",
+      "title": "Decode JWT",
+      "description": "Decode a JWT and verify its HS256/384/512 signature",
+      "mode": "view",
+      "arguments": [
+        {
+          "name": "token",
+          "placeholder": "Token",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "jwt-encode",
+      "title": "Encode JWT",
+      "description": "Sign a JSON payload as a JWT with HS256/384/512",
+      "mode": "view"
+    },
+    {
+      "name": "datetime",
+      "title": "Convert Datetime",
+      "description": "Show the current or given time as Unix timestamp and ISO 8601",
+      "mode": "view",
+      "arguments": [
+        {
+          "name": "input",
+          "placeholder": "Unix time or date",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "uuid",
+      "title": "Generate UUID",
+      "description": "Generate a UUID v4 with or without hyphens",
+      "mode": "view"
+    },
+    {
+      "name": "url",
+      "title": "URL Encode / Decode",
+      "description": "Percent-encode or decode text",
+      "mode": "view",
+      "arguments": [
+        {
+          "name": "input",
+          "placeholder": "Text",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "hash",
+      "title": "Generate Hash",
+      "description": "Hash text with MD5, SHA-1, SHA-256, SHA-384 and SHA-512",
+      "mode": "view",
+      "arguments": [
+        {
+          "name": "input",
+          "placeholder": "Text",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "base64",
+      "title": "Base64 Encode / Decode",
+      "description": "Encode or decode Base64 and Base64URL text",
+      "mode": "view",
+      "arguments": [
+        {
+          "name": "input",
+          "placeholder": "Text",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "hex",
+      "title": "Text ⇄ Hex",
+      "description": "Convert text to hex bytes and back",
+      "mode": "view",
+      "arguments": [
+        {
+          "name": "input",
+          "placeholder": "Text or hex",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "json-format",
+      "title": "Format JSON",
+      "description": "Pretty-print or minify JSON",
+      "mode": "view"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.13.1"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.0.4",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "eslint": "^9.22.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "test": "node --test \"test/*.test.ts\"",
+    "prepublishOnly": "echo \"\\n\\nIt seems like you are trying to publish the Raycast extension to npm.\\n\\nIf you did intend to publish it to npm, remove the \\`prepublishOnly\\` script and rerun \\`npm publish\\` again.\\nIf you wanted to publish it to the Raycast Store instead, use \\`npm run publish\\` instead.\\n\\n\" && exit 1",
+    "publish": "npx @raycast/api@latest publish"
+  }
+}
