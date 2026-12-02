@@ -4,6 +4,7 @@ import { decodeBase64, decodeHex, encodeHex } from "../src/lib/codec.ts";
 import { parseTimeInput, toLocalIsoString } from "../src/lib/datetime.ts";
 import { formatJson } from "../src/lib/json.ts";
 import { decodeJwt, signJwt, verifyJwt } from "../src/lib/jwt.ts";
+import { countText } from "../src/lib/text.ts";
 
 // https://jwt.io の初期表示のトークン
 const JWT_IO_TOKEN =
@@ -64,4 +65,17 @@ test("formatJson は数値表記・キー順・文字列内の記号を保つ", 
   );
   assert.equal(formatJson(formatJson(input, "  "), ""), input.replace("[ ]", "[]"));
   assert.throws(() => formatJson("{,}", "  "), SyntaxError);
+});
+
+test("countText は書記素・単語・行・バイトを数える", () => {
+  assert.deepEqual(countText(""), { characters: 0, charactersWithoutWhitespace: 0, words: 0, lines: 0, bytes: 0 });
+  // CRLF・ZWJ 絵文字・結合文字 (e + U+0301) はそれぞれ 1 文字
+  assert.deepEqual(countText("Hello, world!\r\n👨‍👩‍👧 e\u0301"), {
+    characters: 17,
+    charactersWithoutWhitespace: 14,
+    words: 3,
+    lines: 2,
+    bytes: 37,
+  });
+  assert.equal(countText("日本語の文章を数える").words > 1, true);
 });
