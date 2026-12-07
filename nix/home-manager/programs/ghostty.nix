@@ -72,6 +72,10 @@
         # 素の Ctrl+S はそのまま通る。
         "ctrl+shift+s=ignore"
         "ctrl+alt+s=ignore"
+        # Cmd+Enter は既定で toggle_fullscreen に割り当たっている。OMP の送信キー
+        # (tui.input.submit) に使うため、kitty keyboard protocol 形式 (CSI 13;9u = super+enter)
+        # をそのまま流す。
+        "cmd+enter=text:\\x1b[13;9u"
         # NOTE: 「Ctrl+P (tmux leader) を押したら im-select で ATOK を英字モードへ
         # 強制切り替え」は Ghostty の keybind には移植できない (外部コマンドを起動する
         # アクションが無い。+list-actions 参照)。Karabiner 側で Ghostty

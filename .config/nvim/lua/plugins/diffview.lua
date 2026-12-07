@@ -35,6 +35,22 @@ return {
             keymaps = {
                 view = {
                     { "n", "q", "<cmd>DiffviewClose<CR>", { desc = "Close diffview" } },
+                    -- 空白差分の無視をトグル（git diff -w 相当）
+                    {
+                        "n",
+                        "<leader>gw",
+                        function()
+                            if vim.tbl_contains(vim.opt.diffopt:get(), "iwhiteall") then
+                                vim.opt.diffopt:remove("iwhiteall")
+                                vim.notify("Diffview: whitespace 差分を表示")
+                            else
+                                vim.opt.diffopt:append("iwhiteall")
+                                vim.notify("Diffview: whitespace 差分を無視")
+                            end
+                            vim.cmd("diffupdate")
+                        end,
+                        { desc = "Toggle ignore whitespace" },
+                    },
                 },
                 file_panel = {
                     { "n", "q", "<cmd>DiffviewClose<CR>", { desc = "Close diffview" } },

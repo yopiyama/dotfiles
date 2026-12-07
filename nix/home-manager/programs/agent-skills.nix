@@ -25,6 +25,12 @@
       source = ../../../.claude/skills/pr-comments/scripts/pr-task-notes.sh;
       executable = true;
     };
+    ".codex/skills/pr-review-triage/SKILL.md".source =
+      ../../../.codex/skills/pr-review-triage/SKILL.md;
+    ".codex/skills/pr-review-triage/scripts/fetch-pr-comments.sh" = {
+      source = ../../../.claude/skills/pr-comments/scripts/fetch-pr-comments.sh;
+      executable = true;
+    };
     # 指定 gist は root に SKILL.md だけを置くため、agent-skills-nix の
     # ディレクトリ列挙ではなくスキルの配置先へ直接リンクする。
     ".codex/skills/japanese-tech-writing/SKILL.md".source =

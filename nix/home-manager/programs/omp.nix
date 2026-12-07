@@ -357,5 +357,9 @@ in
     (pkgs.formats.yaml { }).generate "omp-keybindings.yml" {
       "app.model.cycleForward" = "F6";
       "app.model.cycleBackward" = "Shift+F6";
+      # Cmd+Enter で送信し、Enter / Shift+Enter は改行にする。
+      # キー ID は内部で super+* 表記 (cmd は別名として解決されない)。
+      "tui.input.submit" = "Super+Enter";
+      "tui.input.newLine" = [ "Enter" "Shift+Enter" "Ctrl+J" ];
     };
 }

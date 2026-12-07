@@ -107,8 +107,10 @@ target は `nix/home-manager/programs/agent-skills.nix`、固定リビジョン�
 同じ設定内の `home.file` からスキル名ディレクトリへ直接リンクする。
 
 このリポジトリ固有のスキルも同じ設定ファイルから Home Manager で配置する。
-`obsidian-safe-ops`、`handoff`、`resume-handoff`、`pr-comments` は Claude 側の検証済み
-スクリプトを必要に応じて共有し、外部の Obsidian 形式スキルとは I/O と記法の責務を分ける。
+`obsidian-safe-ops`、`handoff`、`resume-handoff`、`pr-comments`、`pr-review-triage` は Claude 側の
+検証済みスクリプトを必要に応じて共有し、外部の Obsidian 形式スキルとは I/O と記法の責務を分ける。
+`pr-review-triage` は PR の状態（Draft / Open）に応じて AI 分または人間分の未 Resolve
+レビューコメントを表にまとめる読み取り専用スキルで、`pr-comments` と取得スクリプトを共有する。
 
 ### Oh My Pi (omp)
 
