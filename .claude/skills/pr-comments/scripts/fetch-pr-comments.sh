@@ -36,12 +36,13 @@ if [ "$FORMAT" != json ] && [ "$FORMAT" != md ]; then
 fi
 
 # --- PR の解決 (番号・URL・引数なしのいずれも gh pr view に任せる) ---
-view_args=(pr view --json url,title,number)
-[ -n "$PR_ARG" ] && view_args=(pr view "$PR_ARG" --json url,title,number)
+view_args=(pr view --json url,title,number,state,isDraft,author,reviewDecision)
+[ -n "$PR_ARG" ] && view_args=(pr view "$PR_ARG" --json url,title,number,state,isDraft,author,reviewDecision)
 [ -n "$REPO" ] && view_args+=(--repo "$REPO")
 pr_info=$(gh "${view_args[@]}")
 PR_URL=$(jq -r .url <<<"$pr_info")
 TITLE=$(jq -r .title <<<"$pr_info")
+PR_META=$(jq -c '{state, is_draft: .isDraft, author: .author.login, review_decision: .reviewDecision}' <<<"$pr_info")
 if [[ $PR_URL =~ github\.com/([^/]+)/([^/]+)/pull/([0-9]+) ]]; then
   OWNER=${BASH_REMATCH[1]} NAME=${BASH_REMATCH[2]} NUMBER=${BASH_REMATCH[3]}
 else
@@ -53,16 +54,16 @@ REVIEWS_QUERY='query($owner:String!,$name:String!,$number:Int!,$endCursor:String
   repository(owner:$owner,name:$name){ pullRequest(number:$number){
     reviews(first:50, after:$endCursor){
       pageInfo{hasNextPage endCursor}
-      nodes{ databaseId author{login} state body submittedAt url }
+      nodes{ databaseId author{login __typename} state body submittedAt url }
     } } } }'
 
 THREADS_QUERY='query($owner:String!,$name:String!,$number:Int!,$endCursor:String){
   repository(owner:$owner,name:$name){ pullRequest(number:$number){
     reviewThreads(first:50, after:$endCursor){
       pageInfo{hasNextPage endCursor}
-      nodes{ isResolved isOutdated path line
+      nodes{ isResolved isOutdated path line originalLine
         comments(first:100){ nodes{
-          author{login} body createdAt url diffHunk pullRequestReview{databaseId}
+          author{login __typename} body createdAt url diffHunk pullRequestReview{databaseId}
         } } }
     } } } }'
 
@@ -70,7 +71,7 @@ ISSUE_COMMENTS_QUERY='query($owner:String!,$name:String!,$number:Int!,$endCursor
   repository(owner:$owner,name:$name){ pullRequest(number:$number){
     comments(first:100, after:$endCursor){
       pageInfo{hasNextPage endCursor}
-      nodes{ author{login} body createdAt url }
+      nodes{ author{login __typename} body createdAt url }
     } } } }'
 
 fetch_nodes() {
@@ -104,35 +105,36 @@ result=$(jq -n \
   --argjson threads "$threads" \
   --argjson issue_comments "$issue_comments" \
   --arg owner "$OWNER" --arg name "$NAME" --argjson number "$NUMBER" \
-  --arg title "$TITLE" --arg url "$PR_URL" \
+  --arg title "$TITLE" --arg url "$PR_URL" --argjson pr_meta "$PR_META" \
   --arg since "$SINCE" --arg since_time "$SINCE_TIME" \
   --argjson include_resolved "$INCLUDE_RESOLVED" \
 '
 def login: .author.login // "(unknown)";
+def author_type: .author.__typename // "Unknown";
 # review コメントの createdAt は下書き記入時刻なので、公開時刻 = 所属 review の
 # submittedAt で --since を判定する (所属 review が引けなければ createdAt)
 ($reviews | map({key: (.databaseId | tostring), value: .submittedAt}) | from_entries) as $review_time |
 def published_at: $review_time[.pullRequestReview.databaseId | tostring] // .createdAt;
 {
-  pr: { repo: "\($owner)/\($name)", number: $number, title: $title, url: $url },
+  pr: ({ repo: "\($owner)/\($name)", number: $number, title: $title, url: $url } + $pr_meta),
   since: (if $since == "" then null else $since end),
   # 本文空の COMMENTED review はスレッドの入れ物なので除外
   reviews: [ $reviews[]
     | select((.body | gsub("\\s"; "") != "") or .state != "COMMENTED")
     | select($since_time == "" or .submittedAt >= $since_time)
-    | { review_id: .databaseId, author: login, state, submitted_at: .submittedAt, body, url } ],
+    | { review_id: .databaseId, author: login, author_type: author_type, state, submitted_at: .submittedAt, body, url } ],
   threads: [ $threads[]
     | select($include_resolved or (.isResolved | not))
     | select($since_time == "" or ([.comments.nodes[] | published_at] | max) >= $since_time)
-    | { path, line, resolved: .isResolved, outdated: .isOutdated,
+    | { path, line: (.line // .originalLine), resolved: .isResolved, outdated: .isOutdated,
         # スレッド先頭コメントの diff hunk (指摘対象コードの抜粋)
         diff_hunk: (.comments.nodes[0].diffHunk // null),
         comments: [ .comments.nodes[]
-          | { author: login, created_at: .createdAt, body, url,
+          | { author: login, author_type: author_type, created_at: .createdAt, body, url,
               review_id: .pullRequestReview.databaseId } ] } ],
   issue_comments: [ $issue_comments[]
     | select($since_time == "" or .createdAt >= $since_time)
-    | { author: login, created_at: .createdAt, body, url } ]
+    | { author: login, author_type: author_type, created_at: .createdAt, body, url } ]
 }')
 
 if [ "$FORMAT" = json ]; then
