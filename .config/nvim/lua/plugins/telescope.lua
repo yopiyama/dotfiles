@@ -108,6 +108,9 @@ return {
                             ["<C-b>"] = feed("<Left>"),
                             ["<C-f>"] = feed("<Right>"),
                             ["<C-d>"] = feed("<Del>"),
+                            ["<C-u>"] = function(pb)
+                                action_state.get_current_picker(pb):reset_prompt("")
+                            end,
                         },
                     },
                 },
@@ -157,13 +160,24 @@ return {
                 })
             end
 
+            -- 閉じた直後に同じ picker を開いたら、前回の検索ワードを復元する
+            local PROMPT_RECALL_SEC = 20
+            local last_prompts = {}
+
             -- Picker wrapper:
             --   <C-s>  検索ディレクトリ変更
             --   <C-g>  除外パターン追加
             --   <C-w>  単語一致トグル
             --   <C-l>  固定文字列トグル
+            --   <C-u>  検索ワードを消去 (defaults.mappings)
             local function open_with_scope(picker_fn, defaults, state)
                 state = state or {}
+                if state.default_text == nil then
+                    local last = last_prompts[picker_fn]
+                    if last and os.time() - last.closed_at <= PROMPT_RECALL_SEC then
+                        state.default_text = last.text
+                    end
+                end
                 local search_dirs = state.search_dirs
                 local excludes = state.excludes or {}
                 local word_match = state.word_match or false
@@ -221,7 +235,7 @@ return {
                     if type(title) == "string" then
                         title = { { pos = "N", text = title } }
                     end
-                    table.insert(title, { pos = "S", text = "^L Fixed  ^W Word  ^S Dir  ^G Exclude" })
+                    table.insert(title, { pos = "S", text = "^U Clear  ^L Fixed  ^W Word  ^S Dir  ^G Exclude" })
                     win_opts.prompt.title = title
                     return win_opts
                 end
@@ -241,7 +255,19 @@ return {
                     end)
                 end
 
-                opts.attach_mappings = function(_, map)
+                opts.attach_mappings = function(prompt_bufnr, map)
+                    local prefix = action_state.get_current_picker(prompt_bufnr).prompt_prefix
+                    vim.api.nvim_create_autocmd("BufLeave", {
+                        buffer = prompt_bufnr,
+                        once = true,
+                        callback = function()
+                            local line = vim.api.nvim_buf_get_lines(prompt_bufnr, 0, 1, false)[1] or ""
+                            last_prompts[picker_fn] = {
+                                text = line:sub(#prefix + 1),
+                                closed_at = os.time(),
+                            }
+                        end,
+                    })
                     map("i", "<C-s>", function(pb)
                         local q = action_state.get_current_line()
                         actions.close(pb)
