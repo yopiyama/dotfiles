@@ -8,7 +8,9 @@
   let panel;
   let groups;
   let status;
-  let checkbox;
+  // Noisy categories start hidden; each one has its own toggle in the panel.
+  const hideable = [["generated", "生成ファイル"], ["locks", "ロックファイル"]];
+  let toggles = new Map();
   let signature = "";
   let scheduled = false;
   let version = 0;
@@ -25,11 +27,15 @@
     details.append(summary);
     const controls = document.createElement("div");
     controls.className = "ghrg-controls";
-    const label = document.createElement("label");
-    checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.addEventListener("change", () => update(true));
-    label.append(checkbox, " 生成ファイルを表示");
+    toggles = new Map(hideable.map(([key, name]) => {
+      const label = document.createElement("label");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.addEventListener("change", () => update(true));
+      label.append(checkbox, ` ${name}を表示`);
+      controls.append(label);
+      return [key, checkbox];
+    }));
     const settings = document.createElement("button");
     settings.type = "button";
     settings.className = "ghrg-settings";
@@ -43,7 +49,7 @@
         status.textContent = "設定を開けません。拡張機能と PR のタブを再読み込みしてください。";
       } finally { settings.disabled = false; }
     });
-    controls.append(label, settings);
+    controls.append(settings);
     status = document.createElement("p");
     status.className = "ghrg-status";
     status.setAttribute("role", "status");
@@ -63,20 +69,22 @@
       panel.classList.add("ghrg-docked");
     }
     entries = dom.collect(document);
-    dom.filter(document, entries, classify, checkbox.checked);
-    const nextSignature = JSON.stringify([checkbox.checked, entries.map(e => [e.path, classify(e.path, e.generated)])]);
+    const hidden = new Set(hideable.map(([key]) => key).filter(key => !toggles.get(key).checked));
+    dom.filter(document, entries, classify, hidden);
+    const nextSignature = JSON.stringify([[...hidden], entries.map(e => [e.path, classify(e.path, e.generated)])]);
     if (!force && signature === nextSignature) return;
     signature = nextSignature;
-    const generated = entries.filter(e => classify(e.path, e.generated) === "generated").length;
+    const counts = hideable.map(([key, name]) => `${name} ${entries.filter(e => classify(e.path, e.generated) === key).length}` +
+      (hidden.has(key) ? "（非表示）" : ""));
     status.textContent = entries.length
-      ? `${entries.length} ファイルを検出 / 生成 ${generated}${checkbox.checked ? "" : "（非表示）"}`
+      ? [`${entries.length} ファイルを検出`, ...counts].join(" / ")
       : "変更ファイルを検出できません。GitHub 標準の一覧を利用してください。";
     groups.replaceChildren();
     for (const [key, name] of rules.groups) {
       const members = entries.filter(e => classify(e.path, e.generated) === key);
-      if (!members.length || (key === "generated" && !checkbox.checked)) continue;
+      if (!members.length || hidden.has(key)) continue;
       const group = document.createElement("details");
-      group.open = expanded.get(key) ?? key !== "generated";
+      group.open = expanded.get(key) ?? !toggles.has(key);
       group.addEventListener("toggle", () => { if (group.isConnected) expanded.set(key, group.open); });
       const summary = document.createElement("summary");
       summary.textContent = `${name}（${members.length}）`;

@@ -13,13 +13,18 @@
     <h1>分類設定</h1>
     <p id="repository"></p>
     <p>ルールは 1 行に 1 つ。<code>*</code> は同じ階層内、<code>**</code> は階層をまたいで一致します。
-      例: <code>**/*.pb.go</code>、<code>backend/gen/**</code>。</p>
-    <p>判定の優先順: 生成ファイル → 定義 → テスト → 実装 → その他。空欄の分類はパスでの判定を行いません。</p>
+      例: <code>**/*.pb.go</code>、<code>backend/gen/**</code>。<code>!</code> で始まる行は同じ分類から除外します（例: <code>!**/robots.txt</code>）。</p>
+    <p>判定の優先順: 生成ファイル → ロックファイル → 定義 → テスト → 依存関係 → ドキュメント → CI/CD → 実装 → インフラ → その他。空欄の分類はパスでの判定を行いません。</p>
     <form>
       <label>生成ファイル<textarea name="generated" rows="8" spellcheck="false"></textarea></label>
+      <label>ロックファイル<textarea name="locks" rows="6" spellcheck="false"></textarea></label>
       <label>定義<textarea name="definitions" rows="5" spellcheck="false"></textarea></label>
       <label>テスト<textarea name="tests" rows="7" spellcheck="false"></textarea></label>
+      <label>依存関係<textarea name="dependencies" rows="7" spellcheck="false"></textarea></label>
+      <label>ドキュメント<textarea name="docs" rows="7" spellcheck="false"></textarea></label>
+      <label>CI/CD<textarea name="ci" rows="7" spellcheck="false"></textarea></label>
       <label>実装<textarea name="implementation" rows="8" spellcheck="false"></textarea></label>
+      <label>インフラ<textarea name="infra" rows="6" spellcheck="false"></textarea></label>
       <div class="actions"><button type="submit">保存</button><button id="reset" type="button">標準ルールを入力</button></div>
     </form>
     <p id="status" role="status"></p>

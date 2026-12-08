@@ -16,31 +16,37 @@ GitHub PR の `/changes`（旧 `/files` も対応）にレビュー用の分類�
 
 - 標準ファイルツリーの上に **Review groups** を追加する。標準ツリーはそのまま利用できる。
 - 標準ツリーを検出できない場合は左下に表示する。見出しをクリックすると折りたためる。
-- **定義 → 実装 → テスト → その他** の順で分類し、グループ内はパス順に表示する。
+- **定義 → 実装 → テスト → 依存関係 → CI/CD → インフラ → ドキュメント → その他** の順で分類し、グループ内はパス順に表示する。
 - ファイル名をクリックすると標準ファイルツリーのリンクを通じて該当する差分へ移動する。
-- **生成ファイルを表示** は初期 OFF。生成ファイルを分類一覧・標準ファイルツリー・差分本体から非表示にする。
-  ON にすると生成ファイルのグループも表示する。非表示の解除は拡張が付けた属性だけを取り除き、GitHub 側の折りたたみやフィルタは維持する。
+- **生成ファイルを表示**・**ロックファイルを表示** は初期 OFF。対象のファイルを分類一覧・標準ファイルツリー・差分本体から非表示にする。
+  ON にするとそのグループも（折りたたんだ状態で）表示する。非表示の解除は拡張が付けた属性だけを取り除き、GitHub 側の折りたたみやフィルタは維持する。
 - **分類設定** で、そのリポジトリのパスルールを変更できる。保存すると開いている PR にも反映する。
 
 差分本体の並べ替えは行わない。Viewed やレビューの入力値も変更しない。
-生成ファイルの表示状態は PR のページを移動・再読み込みすると OFF に戻る。
+生成ファイル・ロックファイルの表示状態は PR のページを移動・再読み込みすると OFF に戻る。
 
 ## 分類ルール
 
-判定の優先順は **生成 → 定義 → テスト → 実装 → その他**。
+判定の優先順は **生成 → ロック → 定義 → テスト → 依存関係 → ドキュメント → CI/CD → 実装 → インフラ → その他**。
 標準ルールは `rules.js` にあり、主に以下を判定する。
 
 | 分類 | 例 |
 | --- | --- |
 | 生成 | `gen/`、`generated/`、`__generated__/` 配下、`*.pb.go`、`*_pb.ts`、`*.gen.go`、`*.gen.ts`、`*.generated.*`、`*_gen.go`、`*.sql.go`、`*.mock.go`、`*_enumer.go` |
+| ロック | `*.lock`（yarn、Cargo、uv、Poetry、Gemfile、flake など）、`go.sum`、`package-lock.json`、`pnpm-lock.yaml`、`bun.lockb`、`.terraform.lock.hcl`、`Package.resolved` |
 | 定義 | `*.proto`、`*.sql`、`*.graphql`、`*.gql`、`openapi.yaml`・`swagger.yml` などの OpenAPI 定義名 |
 | テスト | `*_test.go`、`*.test.*`、`*.spec.*`、`test/`・`tests/`・`__tests__/`・`testutil/`・`testdata/`・`testcase/`・`mock/`・`mocks/` 配下、Python のテスト名 |
+| 依存関係 | `go.mod`、`package.json`、`Cargo.toml`、`pyproject.toml`、`requirements*.txt`、`Gemfile`、`pom.xml`、`build.gradle`、`dependabot.yml`、Renovate 設定 |
+| ドキュメント | `*.md`、`*.mdx`、`*.markdown`、`*.txt`、`LICENSE`、`.github/ISSUE_TEMPLATE/`・`.github/DISCUSSION_TEMPLATE/` 配下、`.github/FUNDING.yml` |
+| CI/CD | `.github/workflows/`・`.github/actions/`・`.circleci/`・`.buildkite/` 配下、`action.yml`、`.gitlab-ci.yml`、`Jenkinsfile`、`Dockerfile`、`compose.yaml`・`docker-compose*.yml` |
 | 実装 | Go、TypeScript、JavaScript、Python、Rust などのソース、Lua、CSS、HTML、`*.tmpl`、Shell |
-| その他 | どのルールにも一致しないファイル（ドキュメント・設定など） |
+| インフラ | `*.tf`、`*.tfvars`、`terragrunt.hcl`、`charts/*/` の `Chart.yaml`・`values*.yaml`・`templates/`、`k8s/`・`kubernetes/` 配下、`kustomization.yaml`、Pulumi・CDK 設定 |
+| その他 | どのルールにも一致しないファイル（設定など） |
 
 パスは大文字・小文字を区別する。`*` は `/` を含まず、`**` は階層をまたぎ、`**/` はルートにも一致する。
 例: `**/*.pb.go` はルートとサブディレクトリ両方の `.pb.go` に一致する。
-`?` は `/` 以外の 1 文字。否定や brace 展開などは未対応で、その他の文字は文字どおりに扱う。
+`?` は `/` 以外の 1 文字。`!` で始まる行は同じ分類の除外ルールで、一致したパスは次の分類の判定へ進む。
+brace 展開などは未対応で、その他の文字は文字どおりに扱う。
 
 リポジトリ別設定は各分類の標準ルールを置き換える。空欄ならその分類のパス判定を無効にする。
 GitHub の DOM に生成ファイルの明示的な属性・バッジがある場合も生成として扱う。
@@ -48,7 +54,16 @@ GitHub の DOM に生成ファイルの明示的な属性・バッジがある�
 SQL のクエリとマイグレーションはともに「定義」とする。
 `buf.gen.yaml` は生成ツールの入力設定なので非表示にしない。`.gen` 接尾辞は出力言語の拡張子まで絞って判定する。
 手書きの `mock/generate.go` や `*.mock.impl.go` は「テスト」に残し、`mock/` 配下全体を生成物として扱わない。
-Terraform、通常の YAML 設定やドキュメントは「その他」、Storybook の `*.stories.tsx` は「実装」のままとする。
+Storybook の `*.stories.tsx` は「実装」のままとする。
+`*.txt` のうち `CMakeLists.txt`・`robots.txt` はビルド・配信用ファイルなので「ドキュメント」から除外し、「その他」とする。
+`requirements*.txt` などは「ドキュメント」より先に「依存関係」として判定する。
+`testdata/` などテスト配下の Markdown・テキストは fixture として「テスト」、`generated/` 配下は「生成」に残す。
+ロックファイルはテスト配下でも非表示にする。テスト配下の `package.json`・`go.mod` は「テスト」に残す。
+`.github/workflows/` などの Markdown は「ドキュメント」、`.github/actions/` 配下の JavaScript は「CI/CD」とする。
+「インフラ」は「実装」より後に判定するため、`k8s/` 配下の Go や CDK の TypeScript は「実装」のまま。
+`charts/` 全体は対象にせず、フロントエンドの `components/charts/` などと区別する。
+`CODEOWNERS`、`Makefile`、通常の YAML 設定は「その他」とする。
+保存済みのリポジトリ別設定に存在しない分類は、その分類だけ標準ルールを使う。
 
 `api-schema.yaml` / `api-schema.yml` もパスにかかわらず「定義」とする。
 `e2e/runn/`、`e2e/playwright/`、`load-test/scenario/` 配下は「テスト」とする。

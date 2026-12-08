@@ -52,12 +52,12 @@ test("hiding and restoring preserve review inputs, native viewed state and direc
   t.after(() => dom.window.close());
   const entries = api.collect(document);
   const textarea = document.querySelector("textarea");
-  api.filter(document, entries, rules.classifier(), false);
+  api.filter(document, entries, rules.classifier(), new Set(["generated"]));
   assert.ok(document.querySelector("copilot-diff-entry").hasAttribute("data-ghrg-hidden"));
   assert.ok(document.querySelector("#generated-row").hasAttribute("data-ghrg-hidden"));
   assert.ok(!document.querySelector("#folder").hasAttribute("data-ghrg-hidden"));
   assert.ok(!document.querySelector("#diff-proto").hasAttribute("data-ghrg-hidden"));
-  api.filter(document, entries, rules.classifier(), true);
+  api.filter(document, entries, rules.classifier(), new Set());
   assert.equal(document.querySelectorAll("[data-ghrg-hidden]").length, 0);
   assert.equal(document.querySelector("textarea"), textarea);
   assert.equal(textarea.value, "review in progress");
@@ -74,7 +74,7 @@ test("GitHub generated markers hide nonstandard paths without changing native hi
   t.after(() => dom.window.close());
   const entries = api.collect(document);
   assert.ok(entries.every(entry => entry.generated));
-  api.filter(document, entries, rules.classifier(), false);
+  api.filter(document, entries, rules.classifier(), new Set(["generated"]));
   assert.equal(document.querySelectorAll("[data-ghrg-hidden]").length, 2);
   api.restore(document);
   assert.ok(document.querySelector('[data-path="unusual.go"]').hidden);
@@ -85,8 +85,28 @@ test("tree path metadata supports a diff not yet loaded", t => {
   const [entry] = api.collect(document);
   assert.equal(entry.path, "api/user.pb.go");
   assert.equal(entry.cards.size, 0);
-  api.filter(document, [entry], rules.classifier(), false);
+  api.filter(document, [entry], rules.classifier(), new Set(["generated"]));
   assert.ok(document.querySelector("li").hasAttribute("data-ghrg-hidden"));
+});
+test("lock files start hidden with their own toggle while manifests stay visible", async t => {
+  const { window, document } = setup(`<div class="js-file" data-path="go.sum"></div>
+    <div class="js-file" data-path="web/pnpm-lock.yaml"></div><div class="js-file" data-path="go.mod"></div>
+    <div class="js-file" data-path="gen/api.go"></div>`, "/owner/repo/pull/1/changes");
+  t.after(() => window.close());
+  window.eval(source("content.js"));
+  await pause();
+  const hidden = () => [...document.querySelectorAll("[data-ghrg-hidden]")].map(el => el.getAttribute("data-path"));
+  const summaries = () => [...document.querySelectorAll("#ghrg-panel nav summary")].map(el => el.textContent);
+  assert.deepEqual(hidden(), ["go.sum", "web/pnpm-lock.yaml", "gen/api.go"]);
+  assert.deepEqual(summaries(), ["依存関係（1）"]);
+  assert.match(document.querySelector(".ghrg-status").textContent, /ロックファイル 2（非表示）/);
+  const [generated, locks] = document.querySelectorAll("#ghrg-panel input");
+  locks.click();
+  assert.deepEqual(hidden(), ["gen/api.go"]);
+  assert.deepEqual(summaries(), ["依存関係（1）", "ロックファイル（2）"]);
+  assert.ok(!document.querySelector("#ghrg-panel nav details:last-child").open);
+  generated.click();
+  assert.deepEqual(hidden(), []);
 });
 test("navigation delegates to the original link", t => {
   const { dom, document, api } = setup();

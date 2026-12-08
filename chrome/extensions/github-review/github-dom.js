@@ -52,11 +52,11 @@
     }
     return [...entries.values()].sort((a, b) => a.path.localeCompare(b.path));
   }
-  function filter(document, entries, classify, showGenerated) {
+  function filter(document, entries, classify, hidden) {
     // Restore first so rule changes and paths removed by SPA navigation recover.
     restore(document);
     for (const entry of entries) {
-      if (showGenerated || classify(entry.path, entry.generated) !== "generated") continue;
+      if (!hidden.has(classify(entry.path, entry.generated))) continue;
       for (const card of entry.cards) card.setAttribute(hiddenAttribute, "");
       for (const link of entry.links) {
         // Hide only this row, never a directory containing other files.
