@@ -48,8 +48,8 @@
       subdir = "skills/productivity";
     };
 
-    sources.kepano-obsidian = {
-      input = "kepano-obsidian-skills";
+    sources.obsidian = {
+      input = "obsidian-skills";
       # 配布リポジトリの plugins/obsidian/skills/ 直下に各スキルがある。
       subdir = "plugins/obsidian/skills";
     };

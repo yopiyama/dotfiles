@@ -114,8 +114,8 @@ target は `nix/home-manager/programs/agent-skills.nix`、固定リビジョン�
 
 ### Oh My Pi (omp)
 
-本体と公式 Home Manager module は `nix/nix-darwin/flake.nix` の `omp` input で
-リリースを固定する。設定の source of truth は `nix/home-manager/programs/omp.nix`、
+本体は Homebrew の `can1357/tap/omp` で最新版に追従し、設定だけを Nix で管理する。
+設定の source of truth は `nix/home-manager/programs/omp.nix`、
 メイン・Advisor・task subagent 共通の指示は `.config/omp/RULES.md`。
 
 ```sh
@@ -130,8 +130,14 @@ default（実装担当）や advisor（レビュー担当）を割り当てる�
 Advisor はモデル割り当て後に `/advisor on` で有効化する。`work` の既定モデルは
 `settings.modelRoles.default` で管理する。認証情報は共有設定に含めない。
 
-- Claude / Codex の user-level discovery を明示的に有効化し、既存の指示・Skills・MCP
-  設定を利用する。各ツールの permission や hooks が同じ意味で動く保証はない。
+- Claude / Codex のユーザー設定（`~/.claude`、`~/.codex`）は読み込まない。プロジェクト内の
+  `.claude/CLAUDE.md` やスキルは OMP 側の仕様で読み込まれる。
+- OMP で使うスキルは `omp.nix` の `ompSkills` で選び、`skills.customDirectories` に渡す。
+  配布元は flake input（mattpocock/skills、obsidianmd/obsidian-skills、k16shikano の gist、
+  crit、ponytail）で、`make update` のたびに最新版を取り込む。Vault の操作は
+  `obsidian-safe-ops`（Codex 用に配置した `obs.sh`）を使う。ponytail は拡張を読み込まず、スキルだけ使う。
+- MCP は `omp.nix` から `~/.omp/agent/mcp.json` を配置する（ctxpack のみ）。
+  ctxpack は pack / pack_content / stats を都度確認、reset_stats は拒否する。
 - 対象サービスの MCP が設定されていれば、未接続でも別の手段へ自動では切り替えない。
   認証が必要なら、まず `/mcp reauth <server>` などの手順を案内する。
   これはエージェントへの作業指示であり、`eval` などの実行権限は変更しない。
@@ -177,7 +183,7 @@ Advisor はモデル割り当て後に `/advisor on` で有効化する。`work`
   キー設定は `~/.omp/agent/keybindings.yml` へ配置し、変更後は OMP を再起動する。
 - 暗色テーマは同梱の `dark-terminal` をベースに、補助テキストのグレーを明るくした
   `dark-terminal-readable`。明色テーマと端末側の配色は変更しない。入力欄は `claude`、記号は `ascii`。
-- 公式 module は `~/.omp/agent/config.yml` を書き込み可能な実ファイルとして配置する。
+- `omp.nix` の activation が `~/.omp/agent/config.yml` を書き込み可能な実ファイルとして配置する。
   `/settings`・`/model`・`/advisor` 等で保存したグローバル設定は、次回 rebuild で
   宣言内容に置き換わる。継続使用するモデルの割り当ては `settings.modelRoles` に、
   Advisor の常時有効化は `settings.advisor.enabled` に反映する。
@@ -247,10 +253,11 @@ omp --no-session --mode rpc --trusted-extension "$PWD/.config/omp/workspace-safe
 既存の sandbox 内から実行すると macOS が二重 sandbox を拒否することがあるため、
 通常の Herdr ペインでも検証してから適用する。`--yolo` や拡張無効化による運用はしない。
 
-更新時は `omp` input の URL のリリース番号を変更してから
-`make update-lock INPUT=omp` → `make rebuild PROFILE=...`。アプリ内の自己更新は使わない。
-公式資料：[設定](https://github.com/can1357/oh-my-pi/blob/v19.0.0/docs/settings.md)、
-[モデル](https://github.com/can1357/oh-my-pi/blob/v19.0.0/docs/models.md)。
+本体は `make rebuild` の Homebrew 更新で最新版になる。アプリ内の自己更新は使わない。
+formula は `/opt/homebrew/bin` にリンクしない。保護付きラッパーを経由しない起動を防ぐため。
+テーマのベースは `.config/omp/themes/dark-terminal.json`（v19.4.9 の同梱テーマの写し）。
+公式資料：[設定](https://github.com/can1357/oh-my-pi/blob/main/docs/settings.md)、
+[モデル](https://github.com/can1357/oh-my-pi/blob/main/docs/models.md)。
 
 ## Directory Structure
 

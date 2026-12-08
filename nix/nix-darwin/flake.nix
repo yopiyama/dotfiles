@@ -19,9 +19,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # 本体と Home Manager module を同じリリースに固定する。
-    omp.url = "github:can1357/oh-my-pi/v19.0.0";
-
     # Agent Skills を Nix store に固定し、Home Manager から Codex へ配置する。
     agent-skills = {
       url = "github:Kyure-A/agent-skills-nix";
@@ -36,14 +33,25 @@
 
     # Obsidian の公式オープン形式を扱うスキル。運用上の安全な CLI 操作は
     # リポジトリ内の wrapper で別途管理するため、obsidian-cli は有効化しない。
-    kepano-obsidian-skills = {
-      url = "github:kepano/obsidian-skills";
+    # 旧 kepano/obsidian-skills の移転先。
+    obsidian-skills = {
+      url = "github:obsidianmd/obsidian-skills";
       flake = false;
     };
 
     # 日本語技術文書の規範。指定 gist の revision を lock で固定する。
     k16shikano-japanese-tech-writing = {
       url = "git+https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d.git";
+      flake = false;
+    };
+
+    # OMP 用スキルの配布元。crit の CLI 本体は Homebrew で入れる。
+    crit = {
+      url = "github:tomasz-tomczyk/crit";
+      flake = false;
+    };
+    ponytail = {
+      url = "github:DietrichGebert/ponytail";
       flake = false;
     };
   };
@@ -64,7 +72,6 @@
             home-manager.useUserPackages = true;
             home-manager.sharedModules = [
               agent-skills.homeManagerModules.default
-              inputs.omp.homeManagerModules.default
             ];
             # scripts/link.sh の symlink 等、既存ファイルと衝突した場合はエラーで止めず
             # *.bak にリネームしてから home-manager 管理下に置き換える

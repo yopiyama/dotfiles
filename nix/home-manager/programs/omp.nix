@@ -1,10 +1,11 @@
 { inputs, lib, pkgs, username, ... }:
 
 let
-  upstreamOmp = inputs.omp.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  # 同梱の dark-terminal をベースに、本文より弱い文字色だけを明るくする。
-  darkTerminal = (builtins.fromJSON (builtins.readFile
-    (inputs.omp + "/packages/tui/src/theme/defaults.json")))."dark-terminal";
+  # 本体は Homebrew (homebrew.nix) で最新版に追従する。PATH に出さず、このラッパーからだけ起動する。
+  upstreamOmp = "/opt/homebrew/opt/omp/bin/omp";
+  # v19.4.9 の packages/tui/src/theme/data/defaults.json にある dark-terminal をベースに、
+  # 本文より弱い文字色だけを明るくする。
+  darkTerminal = builtins.fromJSON (builtins.readFile ../../../.config/omp/themes/dark-terminal.json);
   readableTheme = darkTerminal // {
     name = "dark-terminal-readable";
     vars = darkTerminal.vars // { dimGray = "#a6a6a6"; };
@@ -13,6 +14,47 @@ let
       syntaxPunctuation = "dimGray";
       statusLineSep = "dimGray";
     };
+  };
+  # OMP は他エージェントのユーザー設定を読まないため、使うスキルだけを宣言して読み込ませる。
+  # 配布元は flake input で、make update で最新版になる。
+  skillsFrom = root: map (name: { inherit name; path = root + "/${name}"; });
+  ompSkills = pkgs.linkFarm "omp-skills" (
+    skillsFrom (inputs.mattpocock-skills + "/skills/productivity") [
+      "grill-me"
+      # grill-me は grilling を呼び出す入口なので、単体では機能しない。
+      "grilling"
+    ]
+    # Vault の操作は obsidian-safe-ops に任せ、記法・形式のスキルだけを使う。
+    ++ skillsFrom (inputs.obsidian-skills + "/plugins/obsidian/skills") [
+      "obsidian-markdown"
+      "obsidian-bases"
+      "json-canvas"
+    ]
+    # crit が OMP 向けに配布しているスキル。Claude Code のプランレビュー hook は OMP にない。
+    ++ skillsFrom (inputs.crit + "/integrations/omp/skills") [ "crit" "crit-cli" "crit-story" ]
+    # 拡張は読み込まず、スキルとして必要なときだけ呼び出す。
+    ++ skillsFrom (inputs.ponytail + "/skills") [
+      "ponytail"
+      "ponytail-audit"
+      "ponytail-debt"
+      "ponytail-gain"
+      "ponytail-help"
+      "ponytail-review"
+    ]
+    ++ [
+      {
+        name = "japanese-tech-writing/SKILL.md";
+        path = inputs."k16shikano-japanese-tech-writing" + "/SKILL.md";
+      }
+      # obs.sh は agent-skills.nix が ~/.codex/skills/obsidian-safe-ops/scripts/ に置いたものを使う。
+      {
+        name = "obsidian-safe-ops/SKILL.md";
+        path = ../../../.codex/skills/obsidian-safe-ops/SKILL.md;
+      }
+    ]
+  );
+  mcpConfig = (pkgs.formats.json { }).generate "omp-mcp.json" {
+    mcpServers.ctxpack.command = "/opt/homebrew/bin/ctxpack-mcp";
   };
   safetyExtension = ../../../.config/omp/safety.ts;
   workspaceExtension = ../../../.config/omp/workspace-safety.ts;
@@ -219,21 +261,21 @@ let
       -D "WORKSPACE=$workspace" -D "STATE=$state" -D "TEMP=$temp" \
       -D "OBSIDIAN_VAULT=$vault" \
       -D "POLICIES=$policies" -D "COMMIT_WRITE=$commit_write" -D "COMMIT_PARENTS=$commit_parents" \
-      -f ${sandboxProfile} ${upstreamOmp}/bin/omp \
+      -f ${sandboxProfile} ${upstreamOmp} \
       --trusted-extension ${safetyExtension} --trusted-extension ${workspaceExtension} \
       --trusted-extension ${approvalExtension} --trusted-extension ${commitExtension} \
       --trusted-extension ${herdrExtension} "''${launch_config[@]}" "$@"
   '';
 in
 {
-  programs.omp = {
-    enable = true;
-    package = protectedOmp;
-    # 公式 module が書き込み可能な config.yml を配置する。
-    # /settings 等での変更は次回 rebuild でこの宣言に戻る。
+  home.packages = [ protectedOmp ];
+
+  # 書き込み可能な実ファイルとして config.yml と mcp.json を配置する。OMP は設定の書き換え時に
+  # ロックを取るため、読み取り専用の store symlink にはしない。
+  # /settings や /mcp 等での変更は次回 rebuild でこの宣言に戻る。
+  home.activation.ompConfig = let
     settings = {
-      # モデル提供元ではなく、既存の指示・Skills・MCP を読む discovery source。
-      enabledProviders = [ "claude" "codex" ];
+      skills.customDirectories = [ "${ompSkills}" ];
       defaultThinkingLevel = "high";
       session.worktreeScope = "directory";
       # 公式の /commit と eval commit は使わず、公開 API の拡張だけを有効にする。
@@ -250,11 +292,11 @@ in
         eval = "prompt";
         commit = "allow";
         task = "allow";
-        mcp__awslabs_aws_documentation_mcp_server_search_documentation = "allow";
-        mcp__awslabs_aws_documentation_mcp_server_read_documentation = "allow";
-        mcp__awslabs_aws_documentation_mcp_server_read_sections = "allow";
-        mcp__aws_mcp_aws_search_documentation = "allow";
-        mcp__aws_mcp_aws_read_documentation = "allow";
+        # Codex と同じく ctxpack は pack / pack_content / stats だけを都度確認で使う。
+        mcp__ctxpack_pack = "prompt";
+        mcp__ctxpack_pack_content = "prompt";
+        mcp__ctxpack_stats = "prompt";
+        mcp__ctxpack_reset_stats = "deny";
       };
 
       bash = {
@@ -341,7 +383,11 @@ in
       setupVersion = 3;
       disabledExtensions = [ "context-file:project:copilot-instructions.md" ];
     };
-  };
+  in lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run mkdir -p "$HOME/.omp/agent"
+    run install -m 600 ${(pkgs.formats.yaml { }).generate "omp-config.yml" settings} "$HOME/.omp/agent/config.yml"
+    run install -m 600 ${mcpConfig} "$HOME/.omp/agent/mcp.json"
+  '';
 
   # AGENTS.md は task subagent に渡らないため、共通の作業ルールは RULES.md に置く。
   home.file.".omp/agent/RULES.md".source = ../../../.config/omp/RULES.md;

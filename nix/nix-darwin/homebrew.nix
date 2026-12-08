@@ -22,11 +22,15 @@
       { name = "atani/tap"; trusted = true; }
       { name = "daipeihust/tap"; trusted = true; }
       { name = "nandemo-ya/tap"; trusted = true; }
+      { name = "can1357/tap"; trusted = true; }
     ];
-    # nixpkgs に無いもの (crit, im-select) のみ Homebrew で管理
+    # nixpkgs に無いもの (crit, im-select) と、最新版へ追従するもの (omp) を Homebrew で管理
     brews = [
       "crit"
       "daipeihust/tap/im-select"
+      # omp は更新頻度が高く、作者の tap で最新版を追従する。設定は omp.nix で Nix 管理。
+      # sandbox 付きラッパーを迂回しないよう、/opt/homebrew/bin へリンクしない。
+      { name = "can1357/tap/omp"; link = false; }
       "hiro-o918/tap/rinkaku"
       "curl"
     ];
