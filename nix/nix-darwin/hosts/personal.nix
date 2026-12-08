@@ -13,4 +13,12 @@
     # 自動更新をオフにすること。更新は flake.lock (make update) 側で行う。
     orbstack
   ];
+
+  homebrew.casks = [
+    # 1Password CLI との連携が /Applications にある署名済みアプリを前提にするため、
+    # nixpkgs の _1password-gui ではなく cask で管理する。
+    "1password"
+    # nixpkgs に無い。
+    "readdle-spark"
+  ];
 }
