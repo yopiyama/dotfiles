@@ -12,6 +12,7 @@
     ./programs/karabiner.nix
     ./programs/lazygit.nix
     ./programs/mise.nix
+    ./programs/obsidian.nix
     ./programs/omp.nix
   ];
 
