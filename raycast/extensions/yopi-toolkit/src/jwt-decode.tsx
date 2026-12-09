@@ -2,8 +2,10 @@ import {
   Action,
   ActionPanel,
   Color,
+  Detail,
   Form,
   Icon,
+  Keyboard,
   LaunchProps,
   List,
   showToast,
@@ -47,32 +49,22 @@ function VerifySignatureForm({ decoded }: { decoded: DecodedJwt }) {
   );
 }
 
-function TimeClaimsMetadata({ payload }: { payload: unknown }) {
-  if (payload === null || typeof payload !== "object") return null;
-  const claims = TIME_CLAIMS.flatMap((name) => {
-    const value = (payload as Record<string, unknown>)[name];
-    return typeof value === "number" ? [{ name, date: new Date(value * 1000) }] : [];
-  });
-  if (claims.length === 0) return null;
-
+/**
+ * 時刻クレームを JSON の上に表で出す。
+ * List.Item.Detail の metadata は下部に固定されて JSON の表示領域を削るため使わない。
+ */
+function timeClaimsMarkdown(payload: unknown): string {
+  if (payload === null || typeof payload !== "object") return "";
   const now = Date.now();
-  return (
-    <List.Item.Detail.Metadata>
-      {claims.map(({ name, date }) => {
-        const expired = name === "exp" && date.getTime() <= now;
-        return (
-          <List.Item.Detail.Metadata.Label
-            key={name}
-            title={name}
-            text={{
-              value: toLocalIsoString(date) + (expired ? " (期限切れ)" : ""),
-              color: expired ? Color.Red : undefined,
-            }}
-          />
-        );
-      })}
-    </List.Item.Detail.Metadata>
-  );
+  const rows = TIME_CLAIMS.flatMap((name) => {
+    const value = (payload as Record<string, unknown>)[name];
+    if (typeof value !== "number") return [];
+    const date = new Date(value * 1000);
+    const expired = name === "exp" && date.getTime() <= now;
+    return [`| ${name} | ${toLocalIsoString(date)}${expired ? " **(期限切れ)**" : ""} |`];
+  });
+  if (rows.length === 0) return "";
+  return ["| Claim | 日時 |", "| --- | --- |", ...rows, "", ""].join("\n");
 }
 
 export default function Command(props: LaunchProps<{ arguments: Arguments.JwtDecode }>) {
@@ -112,9 +104,14 @@ export default function Command(props: LaunchProps<{ arguments: Arguments.JwtDec
     />
   );
   const parts = [
-    { title: "Header", content: formatJson(decoded.headerJson, "  "), language: "json" },
-    { title: "Payload", content: formatJson(decoded.payloadJson, "  "), language: "json" },
-    { title: "Signature", content: decoded.signature, language: "" },
+    { title: "Header", content: formatJson(decoded.headerJson, "  "), language: "json", prefix: "" },
+    {
+      title: "Payload",
+      content: formatJson(decoded.payloadJson, "  "),
+      language: "json",
+      prefix: timeClaimsMarkdown(decoded.payload),
+    },
+    { title: "Signature", content: decoded.signature, language: "", prefix: "" },
   ];
 
   return (
@@ -125,25 +122,45 @@ export default function Command(props: LaunchProps<{ arguments: Arguments.JwtDec
       filtering={false}
       isShowingDetail
     >
-      {parts.map(({ title, content, language }) => (
-        <List.Item
-          key={title}
-          title={title}
-          detail={
-            <List.Item.Detail
-              markdown={codeBlock(content, language)}
-              metadata={title === "Payload" ? <TimeClaimsMetadata payload={decoded.payload} /> : undefined}
-            />
-          }
-          actions={
-            <ActionPanel>
-              <Action.CopyToClipboard content={content} />
-              <Action.Paste content={content} />
-              {verifyAction}
-            </ActionPanel>
-          }
-        />
-      ))}
+      {parts.map(({ title, content, language, prefix }) => {
+        const markdown = prefix + codeBlock(content, language);
+        const copyActions = (
+          <>
+            <Action.CopyToClipboard content={content} />
+            <Action.Paste content={content} />
+          </>
+        );
+        return (
+          <List.Item
+            key={title}
+            title={title}
+            detail={<List.Item.Detail markdown={markdown} />}
+            actions={
+              <ActionPanel>
+                {copyActions}
+                <Action.Push
+                  title="全画面で表示"
+                  icon={Icon.Maximize}
+                  shortcut={Keyboard.Shortcut.Common.Open}
+                  target={
+                    <Detail
+                      navigationTitle={title}
+                      markdown={markdown}
+                      actions={
+                        <ActionPanel>
+                          {copyActions}
+                          {verifyAction}
+                        </ActionPanel>
+                      }
+                    />
+                  }
+                />
+                {verifyAction}
+              </ActionPanel>
+            }
+          />
+        );
+      })}
     </List>
   );
 }
