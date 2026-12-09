@@ -285,11 +285,16 @@ in
       composer.shape = "claude";
       symbolPreset = "ascii";
 
-      # 未登録の Bash は自動承認するが、Bash の拒否ルールが及ばない eval は都度確認する。
-      tools.approvalMode = "yolo";
+      # write モードは computer の読み取り（スクリーンショット・AX）を自動承認し、入力・変更だけ確認する。
+      # tools.approval.computer は区分を問わず一律に効くため使わない。その他の exec 区分は個別に許可する。
+      # Bash の拒否ルールが及ばない eval の破壊的操作は safety.ts がコードを検査して拒否し、
+      # 書き込み先は Seatbelt が制限する。Bash の危険パターン（curl | sh など）は確認される。
+      tools.approvalMode = "write";
       tools.approval = {
         edit = "allow";
-        eval = "prompt";
+        bash = "allow";
+        eval = "allow";
+        browser = "allow";
         commit = "allow";
         task = "allow";
         # Codex と同じく ctxpack は pack / pack_content / stats だけを都度確認で使う。
@@ -298,6 +303,10 @@ in
         mcp__ctxpack_stats = "prompt";
         mcp__ctxpack_reset_stats = "deny";
       };
+
+      # eval の computer プレリュードでデスクトップを操作する。前面の操作を奪う
+      # computer.control は承認モードに関係なく都度確認される。
+      computer.enabled = true;
 
       bash = {
         allowCompoundCommands = true;

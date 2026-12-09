@@ -28,6 +28,30 @@ test("known destructive commands and deletion are rejected", async () => {
   assert.equal((await call("delete", { path: "src/main.ts" }))?.block, true);
 });
 
+test("eval reaches approval unless its code performs a known destructive operation", async () => {
+  for (const code of [
+    "const tab = await browser.open({ name: 'app', url: 'http://localhost:3000' })",
+    "win = await computer.window(app='Code')\nawait win.screenshot()",
+    "cache.delete(key); print(sh('git status --short'))",
+  ]) {
+    assert.equal(await call("eval", { language: "js", code }), undefined, code);
+  }
+  for (const code of [
+    "sh('rm -rf build')",
+    "import shutil\nshutil.rmtree('build')",
+    "import os\nos.remove('a.txt')",
+    "Path('a.txt').unlink()",
+    "require('node:fs').rmSync('dist', { recursive: true })",
+    "await Bun.file('a.txt').delete()",
+    "subprocess.run(['git', 'push', '--force', 'origin', 'main'])",
+    "await sh`gh pr merge 12 --squash`",
+    "sh('find . -name *.log -delete')",
+  ]) {
+    assert.equal((await call("eval", { language: "py", code }))?.block, true, code);
+  }
+  assert.equal((await call("eval", {}))?.block, true);
+});
+
 test("subagents including depth-zero clones and advisors cannot mutate or execute", async () => {
   for (const tool of ["bash", "eval", "edit", "write", "delete", "task", "mcp__db_query", "lsp", "debug"]) {
     assert.equal((await call(tool, {}, sub))?.block, true, tool);

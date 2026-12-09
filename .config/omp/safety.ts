@@ -4,7 +4,7 @@ import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 const READ_ONLY_TOOLS = new Set(["read", "grep", "glob", "ast_grep", "ls"]);
 
 // シェル全体の解析や OS の隔離ではない。既知の破壊的操作を追加で拒否する。
-// 任意コードは main の承認が必要で、ファイル名による秘密保護は secrets.sb が担当する。
+// eval のコードにも同じ拒否を適用する。ファイル名による秘密保護は secrets.sb が担当する。
 const DESTRUCTIVE_COMMANDS = [
   /\b(?:rm|rmdir|unlink|shred|mkfs|newfs)\b/,
   /\bgit\b[^;&|\n]*\b(?:reset|clean)\b[^;&|\n]*(?:--hard|--merge|--force|\s-[a-zA-Z]*f)/,
@@ -14,6 +14,17 @@ const DESTRUCTIVE_COMMANDS = [
   /\bgit\b[^;&|\n]*\brestore\b/,
   /\bgit\b[^;&|\n]*\bbranch\b[^;&|\n]*\s-D\b/,
   /\b(?:sudo|diskutil|dd)\b/,
+];
+
+// eval はサブプロセスやファイル API で Bash の拒否を迂回できるため、コード上でも拒否する。
+const DESTRUCTIVE_CODE = [
+  ...DESTRUCTIVE_COMMANDS,
+  /\b(?:rmtree|removedirs|rmSync|rmdirSync|unlinkSync)\b/,
+  /\bos\.remove\b/,
+  // Bun.file(...).delete() などの引数なし delete。Map/Set の delete(key) は対象外。
+  /\.delete\(\s*\)/,
+  /\bfind\b[^;&|\n]*\s-delete\b/,
+  /\bgh\b[^;&|\n]*\bpr\b[^;&|\n]*\b(?:merge|close)\b/,
 ];
 
 export default function safety(pi: ExtensionAPI) {
@@ -36,6 +47,15 @@ export default function safety(pi: ExtensionAPI) {
       }
       if (DESTRUCTIVE_COMMANDS.some(pattern => pattern.test(command))) {
         return { block: true, reason: "Safety: destructive shell command blocked; perform it manually outside OMP." };
+      }
+    }
+    if (event.toolName === "eval") {
+      const code = event.input.code;
+      if (typeof code !== "string") {
+        return { block: true, reason: "Safety: missing eval code." };
+      }
+      if (DESTRUCTIVE_CODE.some(pattern => pattern.test(code))) {
+        return { block: true, reason: "Safety: destructive operation in eval blocked; perform it manually outside OMP." };
       }
     }
     return undefined;
