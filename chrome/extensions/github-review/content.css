@@ -1,4 +1,4 @@
-[data-ghrg-hidden] { display: none !important; }
+[data-ghrg-hidden], [data-ghrg-native-hidden] { display: none !important; }
 #ghrg-panel {
   position: fixed;
   left: 12px;
@@ -12,21 +12,52 @@
   color: var(--fgColor-default, #1f2328);
   background: var(--bgColor-default, #fff);
   border: 1px solid var(--borderColor-default, #d1d9e0);
-  border-radius: 8px;
+  border-radius: 6px;
   box-shadow: 0 4px 16px #0002;
-  font: 12px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Inherit GitHub's font stack and use the file tree's 14px/20px text. */
+  font-family: inherit;
+  font-size: var(--text-body-size-medium, 14px);
+  line-height: 20px;
 }
-#ghrg-panel summary { padding: 8px 12px; cursor: pointer; font-weight: 600; }
 #ghrg-panel.ghrg-docked { position: relative; inset: auto; z-index: auto; width: 100%; max-width: none; max-height: 55vh; margin-bottom: 12px; box-shadow: none; }
-#ghrg-panel .ghrg-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 4px 12px; align-items: center; }
+/* The native tree is hidden, so the sidebar's own scrolling replaces the height cap. */
+#ghrg-panel.ghrg-docked.ghrg-native-hidden { max-height: none; }
+#ghrg-panel summary { cursor: pointer; }
+#ghrg-panel > details > summary { padding: 8px 12px; font-weight: 600; }
+#ghrg-panel .ghrg-controls { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 4px 12px; align-items: center; font-size: var(--text-body-size-small, 12px); }
 #ghrg-panel label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
 #ghrg-panel input { margin: 0; }
-#ghrg-panel a { color: var(--fgColor-accent, #0969da); }
-#ghrg-panel .ghrg-settings { width: auto; padding: 0; color: var(--fgColor-accent, #0969da); }
-#ghrg-panel .ghrg-status { margin: 4px 12px 8px; color: var(--fgColor-muted, #59636e); }
-#ghrg-panel nav { border-top: 1px solid var(--borderColor-default, #d1d9e0); }
-#ghrg-panel ul { list-style: none; margin: 0; padding: 0 6px 6px; }
-#ghrg-panel button { display: block; width: 100%; padding: 5px 8px; border: 0; border-radius: 4px; text-align: left; overflow-wrap: anywhere; color: inherit; background: transparent; font: inherit; cursor: pointer; }
-#ghrg-panel button:hover { background: var(--bgColor-muted, #f6f8fa); }
+#ghrg-panel button { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+#ghrg-panel .ghrg-settings { color: var(--fgColor-accent, #0969da); }
+#ghrg-panel .ghrg-status { margin: 4px 12px 8px; color: var(--fgColor-muted, #59636e); font-size: var(--text-body-size-small, 12px); }
+#ghrg-panel nav { border-top: 1px solid var(--borderColor-default, #d1d9e0); padding: 4px 8px 8px; }
+#ghrg-panel ul { list-style: none; margin: 0; padding: 0; }
+#ghrg-panel .ghrg-group > summary { padding: 6px 8px; border-radius: 6px; font-weight: 600; }
+#ghrg-panel .ghrg-dir > details > summary,
+#ghrg-panel .ghrg-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px 0 calc(8px + var(--ghrg-depth, 0) * 16px);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+#ghrg-panel .ghrg-dir > details > summary { list-style: none; }
+#ghrg-panel .ghrg-dir > details > summary::-webkit-details-marker { display: none; }
+#ghrg-panel .ghrg-group > summary:hover,
+#ghrg-panel .ghrg-dir > details > summary:hover,
+#ghrg-panel .ghrg-file:hover { background: var(--control-transparent-bgColor-hover, #818b981a); }
+#ghrg-panel .ghrg-icon { flex: none; fill: currentColor; color: var(--fgColor-muted, #59636e); }
+#ghrg-panel .ghrg-dir > details:not([open]) > summary .ghrg-chevron { transform: rotate(-90deg); }
+#ghrg-panel .ghrg-directory { color: var(--treeViewItem-leadingVisual-iconColor-rest, #54aeff); }
+#ghrg-panel .ghrg-label,
+#ghrg-panel .ghrg-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ghrg-panel .ghrg-file-name { align-self: stretch; text-align: left; }
+#ghrg-panel .ghrg-is-viewed .ghrg-file-name { color: var(--fgColor-muted, #59636e); }
+#ghrg-panel .ghrg-file-status-added { color: var(--fgColor-success, #1a7f37); }
+#ghrg-panel .ghrg-file-status-modified { color: var(--fgColor-attention, #9a6700); }
+#ghrg-panel .ghrg-file-status-removed { color: var(--fgColor-danger, #d1242f); }
+#ghrg-panel .ghrg-file-status-renamed { color: var(--fgColor-muted, #59636e); }
 #ghrg-panel :focus-visible { outline: 2px solid var(--fgColor-accent, #0969da); outline-offset: -2px; }
 @media (max-width: 760px) { #ghrg-panel { width: 250px; max-height: 45vh; } }

@@ -14,16 +14,27 @@ GitHub PR の `/changes`（旧 `/files` も対応）にレビュー用の分類�
 
 ## 操作
 
-- 標準ファイルツリーの上に **Review groups** を追加する。標準ツリーはそのまま利用できる。
-- 標準ツリーを検出できない場合は左下に表示する。見出しをクリックすると折りたためる。
-- **定義 → 実装 → テスト → 依存関係 → CI/CD → インフラ → ドキュメント → その他** の順で分類し、グループ内はパス順に表示する。
-- ファイル名をクリックすると標準ファイルツリーのリンクを通じて該当する差分へ移動する。
+- 標準ファイルツリーの位置に **Review groups** を追加する。標準ツリーを検出できない場合は左下に表示する。見出しをクリックすると折りたためる。
+- **標準ツリーを表示** は初期 OFF。OFF の間は GitHub 標準のファイルツリーを CSS で隠す（DOM は残す）。設定は全 PR 共通で `chrome.storage.local` に保存する。
+  標準ツリーの上にあるファイル名フィルタ欄は対象外で、表示されたままになる。
+- **定義 → 実装 → テスト → 依存関係 → CI/CD → インフラ → ドキュメント → その他** の順で分類する。
+- グループ内は GitHub 標準と同じ形式のディレクトリツリーで表示する。ディレクトリを先、ファイルを後にパス順で並べ、子がディレクトリ 1 つだけの階層は `a/b/c` のように 1 行にまとめる。
+  フォルダの開閉状態は同じ PR のページ内で保持する。
+- ファイル行の末尾に、標準ツリーと同じ追加・変更・削除・リネームのアイコンを表示する。標準ツリーの行に状態アイコンがないファイルは表示しない。
+- ファイル行のチェックボックスは GitHub の **Viewed** と同期する。チェックすると差分ヘッダーの Viewed を押したのと同じ操作になる。Viewed 済みの行は文字色を薄くする。
+  差分が DOM に読み込まれていないファイルは操作できない。一度読み込まれた後に GitHub が差分を外した場合は、最後の状態を表示する。
+- ファイル名をクリックすると、標準ファイルツリーのリンクを通じて該当する差分へ移動する。
+  移動後 2 秒間は、差分ヘッダーが GitHub のスティッキーヘッダーの直下に来るよう位置を補正し続ける。上にある差分の遅延描画で位置がずれるのを防ぐためで、ホイール・キー・クリック・タッチの操作があれば補正をやめる。
+- フォントは GitHub のものを継承し、文字サイズ・行の高さ・余白・ホバー色を標準ファイルツリーに揃える。
 - **生成ファイルを表示**・**ロックファイルを表示** は初期 OFF。対象のファイルを分類一覧・標準ファイルツリー・差分本体から非表示にする。
   ON にするとそのグループも（折りたたんだ状態で）表示する。非表示の解除は拡張が付けた属性だけを取り除き、GitHub 側の折りたたみやフィルタは維持する。
 - **分類設定** で、そのリポジトリのパスルールを変更できる。保存すると開いている PR にも反映する。
 
-差分本体の並べ替えは行わない。Viewed やレビューの入力値も変更しない。
+差分本体の並べ替えは行わない。Viewed はサイドバーのチェックボックスを操作したときだけ変更し、レビューの入力値は変更しない。
 生成ファイル・ロックファイルの表示状態は PR のページを移動・再読み込みすると OFF に戻る。
+新 UI の Viewed ボタン（`aria-pressed`）と状態アイコン（`octicon-file-*`）のセレクタは
+[Refined GitHub](https://github.com/refined-github/refined-github/blob/main/source/features/batch-mark-files-as-viewed.tsx) と
+[同 new-or-deleted-file](https://github.com/refined-github/refined-github/blob/main/source/features/new-or-deleted-file.tsx) を参照した。
 
 ## 分類ルール
 
@@ -78,7 +89,7 @@ Storybook の `*.stories.tsx` は「実装」のままとする。
 
 - GitHub の DOM を content script で読み取る。GitHub 内の SPA 遷移にも対応するため `https://github.com/*` を対象とするが、PR の `/changes`・`/files` でだけ UI を追加する。
 - GitHub API、PAT、外部通信は使わない。設定画面は content script からのメッセージを受け、service worker が新しいタブで開く。
-- `storage` 権限のみ使用。設定は `chrome.storage.local` の `rules:<owner>/<repo>` に保存する。
+- `storage` 権限のみ使用。分類設定は `chrome.storage.local` の `rules:<owner>/<repo>`、標準ツリーの表示設定は `nativeTree` に保存する。
 - ファイル本文やレビュー内容は保存・送信しない。
 - GitHub Enterprise の独自ドメインは未対応。
 
@@ -93,7 +104,7 @@ npm test
 ```
 
 分類・パスルールと、jsdom 上で旧 UI / React UI のファイル検出、生成ファイルの表示切り替え、
-遅延追加、SPA 遷移時の解除、設定保存を検証する。
+遅延追加、SPA 遷移時の解除、設定保存、ツリー表示、状態アイコン、Viewed の同期、標準ツリーの表示切り替え、移動後の位置補正を検証する。
 
 公開 PR `hiro-o918/rinkaku#264` の取得 HTML では、旧 UI の 8 ファイルと標準ツリーへのリンクを抽出できることを確認した。
 React UI の DOM セレクタは、[Refined GitHub の差分コンテナ検出](https://github.com/refined-github/refined-github/blob/main/source/features/batch-mark-files-as-viewed.tsx)と

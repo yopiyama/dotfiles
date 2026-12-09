@@ -96,7 +96,7 @@ test("lock files start hidden with their own toggle while manifests stay visible
   window.eval(source("content.js"));
   await pause();
   const hidden = () => [...document.querySelectorAll("[data-ghrg-hidden]")].map(el => el.getAttribute("data-path"));
-  const summaries = () => [...document.querySelectorAll("#ghrg-panel nav summary")].map(el => el.textContent);
+  const summaries = () => [...document.querySelectorAll("#ghrg-panel nav > details > summary")].map(el => el.textContent);
   assert.deepEqual(hidden(), ["go.sum", "web/pnpm-lock.yaml", "gen/api.go"]);
   assert.deepEqual(summaries(), ["依存関係（1）"]);
   assert.match(document.querySelector(".ghrg-status").textContent, /ロックファイル 2（非表示）/);
@@ -104,7 +104,7 @@ test("lock files start hidden with their own toggle while manifests stay visible
   locks.click();
   assert.deepEqual(hidden(), ["gen/api.go"]);
   assert.deepEqual(summaries(), ["依存関係（1）", "ロックファイル（2）"]);
-  assert.ok(!document.querySelector("#ghrg-panel nav details:last-child").open);
+  assert.ok(!document.querySelector("#ghrg-panel nav > details:last-child").open);
   generated.click();
   assert.deepEqual(hidden(), []);
 });
@@ -123,7 +123,7 @@ test("panel groups files, updates on lazy loading, toggles generated files and c
   window.eval(source("content.js"));
   await pause();
   assert.ok(document.querySelector("#ghrg-panel.ghrg-docked"));
-  assert.deepEqual([...document.querySelectorAll("#ghrg-panel nav summary")].map(el => el.textContent), ["定義（1）", "実装（1）", "テスト（1）"]);
+  assert.deepEqual([...document.querySelectorAll("#ghrg-panel nav > details > summary")].map(el => el.textContent), ["定義（1）", "実装（1）", "テスト（1）"]);
   assert.ok(document.querySelector("copilot-diff-entry").hasAttribute("data-ghrg-hidden"));
   const checkbox = document.querySelector("#ghrg-panel input");
   checkbox.click();
@@ -247,4 +247,116 @@ test("settings show and reset to shared defaults rather than local output paths"
   assert.ok(!field.value.split("\n").includes("backend/mock/client.go"));
   assert.ok(field.value.split("\n").includes("**/*.mock.go"));
   assert.ok(!field.value.split("\n").includes("**/*.gen.*"));
+});
+const treeRow = (path, hash, icon, deleted = "false") => `<li role="treeitem" data-file-deleted="${deleted}">
+  <span data-filterable-item-text hidden>${path}</span><a href="#${hash}">${path.split("/").pop()}</a><svg class="octicon ${icon}"></svg></li>`;
+const panelTree = document => [...document.querySelectorAll("#ghrg-panel .ghrg-dir > details > summary, #ghrg-panel .ghrg-file")].map(el =>
+  `${el.style.getPropertyValue("--ghrg-depth")} ${el.matches("summary") ? `${el.querySelector(".ghrg-label").textContent}/` : el.querySelector(".ghrg-file-name").textContent}`);
+const viewedBox = (document, path) => [...document.querySelectorAll("#ghrg-panel .ghrg-file")]
+  .find(row => row.querySelector(".ghrg-file-name").title === path).querySelector(".ghrg-viewed");
+
+test("groups render as a GitHub-style tree with compressed directories, status icons and kept folder state", async t => {
+  const { window, document } = setup(`<ul aria-label="File Tree">
+    ${treeRow("src/app/old.go", "diff-b", "octicon-diff-removed", "true")}${treeRow("src/app/main.go", "diff-a", "octicon-diff-added")}
+    ${treeRow("src/lib/util/str.go", "diff-c", "octicon-diff-modified")}${treeRow("root.go", "diff-d", "octicon-diff-renamed")}
+    ${treeRow("gen/api.go", "diff-e", "octicon-diff-modified")}</ul>`);
+  t.after(() => window.close());
+  window.eval(source("content.js"));
+  await pause();
+  assert.deepEqual(panelTree(document), ["0 src/", "1 app/", "2 main.go", "2 old.go", "1 lib/util/", "2 str.go", "0 root.go"]);
+  assert.deepEqual([...document.querySelectorAll("#ghrg-panel .ghrg-file-status")].map(el => el.getAttribute("aria-label")),
+    ["追加", "削除", "変更", "リネーム"]);
+  const app = [...document.querySelectorAll("#ghrg-panel .ghrg-dir > details")].find(el => el.querySelector(".ghrg-label").textContent === "app");
+  app.open = false;
+  await pause();
+  document.querySelector("#ghrg-panel input").click();
+  const rerendered = [...document.querySelectorAll("#ghrg-panel .ghrg-dir > details")].find(el => el.querySelector(".ghrg-label").textContent === "app");
+  assert.notEqual(rerendered, app);
+  assert.equal(rerendered.open, false);
+});
+test("React tree icons map to file statuses and Viewed state is read from aria-pressed", t => {
+  const { dom, document, api } = setup(`<ul role="tree" aria-label="Files">
+    <li class="prc-file-tree-row_abc"><a href="#diff-a">a.go</a><svg class="octicon octicon-file-added"></svg></li>
+    <li class="prc-file-tree-row_abc"><a href="#diff-b">b.go</a><svg class="octicon octicon-file-moved"></svg></li></ul>
+    <div class="Diff_diffTargetable__x" id="diff-a"><div class="Diff_diff-file-header__x"><a class="Diff_file-name__x"><code>a.go</code></a>
+      <button aria-label="Viewed" aria-pressed="true">Viewed</button></div></div>
+    <div class="Diff_diffTargetable__x" id="diff-b"><div class="Diff_diff-file-header__x"><a class="Diff_file-name__x"><code>b.go</code></a>
+      <button aria-label="Not Viewed" aria-pressed="false">Viewed</button></div></div>`);
+  t.after(() => dom.window.close());
+  const entries = api.collect(document);
+  assert.deepEqual(Array.from(entries, entry => [entry.path, entry.status, entry.viewed]), [["a.go", "added", true], ["b.go", "renamed", false]]);
+  assert.equal(api.nativeTree(document), document.querySelector('ul[role="tree"]'));
+});
+test("sidebar Viewed checkboxes follow GitHub, forward clicks and keep state for unloaded diffs", async t => {
+  const { window, document } = setup(`<div class="js-file" data-path="a.go" id="diff-a"><div class="file-header" data-path="a.go">
+      <input type="checkbox" class="js-reviewed-checkbox"></div></div>
+    <div class="Diff_diffTargetable__x" id="diff-b"><div class="Diff_diff-file-header__x"><a class="Diff_file-name__x"><code>b.go</code></a>
+      <button aria-label="Not Viewed" aria-pressed="false">Viewed</button></div></div>
+    <ul aria-label="File Tree"><li role="treeitem"><span data-filterable-item-text hidden>c.go</span><a href="#diff-c">c.go</a></li>
+      <li role="treeitem"><a href="#diff-b">b.go</a></li></ul>`);
+  t.after(() => window.close());
+  let nativeClicks = 0;
+  const native = document.querySelector('[aria-label="Not Viewed"]');
+  native.addEventListener("click", () => { nativeClicks++; native.setAttribute("aria-pressed", String(native.getAttribute("aria-pressed") !== "true")); });
+  window.eval(source("content.js"));
+  await pause();
+  assert.deepEqual(["a.go", "b.go", "c.go"].map(path => [viewedBox(document, path).checked, viewedBox(document, path).disabled]),
+    [[false, false], [false, false], [false, true]]);
+  document.querySelector(".js-reviewed-checkbox").click();
+  await pause();
+  assert.ok(viewedBox(document, "a.go").checked);
+  assert.ok(viewedBox(document, "a.go").closest("li").classList.contains("ghrg-is-viewed"));
+  viewedBox(document, "b.go").click();
+  await pause();
+  assert.equal(nativeClicks, 1);
+  assert.ok(viewedBox(document, "b.go").checked);
+  document.getElementById("diff-b").remove();
+  await pause();
+  assert.deepEqual([viewedBox(document, "b.go").checked, viewedBox(document, "b.go").disabled], [true, true]);
+});
+test("native file tree starts hidden, the toggle persists globally and SPA exit restores it", async t => {
+  const { window, document, saved } = setup(fixture);
+  t.after(() => window.close());
+  window.eval(source("content.js"));
+  await pause();
+  const tree = document.querySelector('ul[aria-label="File Tree"]');
+  assert.ok(tree.hasAttribute("data-ghrg-native-hidden"));
+  const toggle = [...document.querySelectorAll("#ghrg-panel .ghrg-controls label")].find(label => label.textContent.includes("標準ツリー")).querySelector("input");
+  toggle.click();
+  await pause();
+  assert.ok(!tree.hasAttribute("data-ghrg-native-hidden"));
+  assert.equal(saved.nativeTree, true);
+  toggle.click();
+  window.history.pushState({}, "", "/owner/repo/issues/1");
+  window.dispatchEvent(new window.PopStateEvent("popstate"));
+  await pause();
+  assert.ok(!tree.hasAttribute("data-ghrg-native-hidden"));
+});
+test("stored preference shows the native tree on load", async t => {
+  const { window, document, saved } = setup(fixture);
+  t.after(() => window.close());
+  saved.nativeTree = true;
+  window.eval(source("content.js"));
+  await pause();
+  assert.ok(!document.querySelector('ul[aria-label="File Tree"]').hasAttribute("data-ghrg-native-hidden"));
+  assert.ok(document.querySelector("[data-ghrg-hidden]"));
+});
+test("navigation keeps the file below the sticky header while lazy diffs above it render, until the user scrolls", async t => {
+  const { window, document, api } = setup(`<div class="js-file" data-path="a.go" id="diff-a"><div class="file-header" style="position: sticky; top: 60px"></div></div>`);
+  t.after(() => window.close());
+  const card = document.getElementById("diff-a");
+  let top = 1000;
+  card.getBoundingClientRect = () => ({ top });
+  const scrolls = [];
+  (document.scrollingElement || document.documentElement).scrollBy = ({ top: delta }) => { scrolls.push(delta); top -= delta; };
+  api.navigate(document, api.collect(document)[0]);
+  assert.deepEqual(scrolls, [940]);
+  assert.equal(window.location.hash, "#diff-a");
+  top += 500;
+  await pause();
+  assert.deepEqual(scrolls, [940, 500]);
+  window.dispatchEvent(new window.Event("wheel"));
+  top += 300;
+  await pause();
+  assert.deepEqual(scrolls, [940, 500]);
 });
