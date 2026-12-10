@@ -55,6 +55,10 @@ let
   );
   mcpConfig = (pkgs.formats.json { }).generate "omp-mcp.json" {
     mcpServers.ctxpack.command = "/opt/homebrew/bin/ctxpack-mcp";
+    mcpServers.aws-mcp = {
+      type = "http";
+      url = "https://aws-mcp.ap-northeast-1.api.aws/mcp?oauth=initialize";
+    };
   };
   safetyExtension = ../../../.config/omp/safety.ts;
   workspaceExtension = ../../../.config/omp/workspace-safety.ts;

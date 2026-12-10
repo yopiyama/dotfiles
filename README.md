@@ -136,8 +136,11 @@ Advisor はモデル割り当て後に `/advisor on` で有効化する。`work`
   配布元は flake input（mattpocock/skills、obsidianmd/obsidian-skills、k16shikano の gist、
   crit、ponytail）で、`make update` のたびに最新版を取り込む。Vault の操作は
   `obsidian-safe-ops`（Codex 用に配置した `obs.sh`）を使う。ponytail は拡張を読み込まず、スキルだけ使う。
-- MCP は `omp.nix` から `~/.omp/agent/mcp.json` を配置する（ctxpack のみ）。
+- MCP は `omp.nix` から `~/.omp/agent/mcp.json` を配置する（ctxpack と AWS MCP）。
   ctxpack は pack / pack_content / stats を都度確認、reset_stats は拒否する。
+  AWS MCP は東京 (`ap-northeast-1`) のエンドポイントに HTTP で直接接続する。
+  初回は `/mcp reauth aws-mcp` を実行し、ブラウザーで AWS にサインインしてアクセスを許可する。
+  AWS MCP のツール呼び出しは参照系も含めて都度確認する。
 - 対象サービスの MCP が設定されていれば、未接続でも別の手段へ自動では切り替えない。
   認証が必要なら、まず `/mcp reauth <server>` などの手順を案内する。
   これはエージェントへの作業指示であり、`eval` などの実行権限は変更しない。
@@ -165,6 +168,8 @@ Advisor はモデル割り当て後に `/advisor on` で有効化する。`work`
   通常の `git push` や MCP 経由の外部サービスへの変更も、個別ポリシーがなければツール側では確認しない。
   `git show` などの単純な Git コマンドは `bash` で直接実行する。
   `eval` と `bash.patterns` の明示的な `prompt` は、`--auto-approve` を付けても引き続き確認する。
+  エージェントが Bash で直接実行する `aws`、`aws-vault`、`sam`、`cdk` なども都度確認する。
+  Task やスクリプトの内部で実行する AWS 操作は、この Bash の確認対象に含まれない。
   `rm`、force push、hard reset、PR の merge/close などは引き続き拒否する。
   ファイルごとの削除と移動には `file_change` を使う。起動ディレクトリ配下では対象パスを
   表示して都度確認する。一時領域内だけで完結する操作は承認不要。
