@@ -110,3 +110,52 @@ test("Bash cannot carry a project-scoped approval to another cwd", async t => {
   assert.equal((await task(root, ".."))?.block, true);
   assert.equal((await task("/tmp", undefined))?.block, true);
 });
+
+test("AWS MCP execution requires one-time approval even for newly discovered tools", async () => {
+  let guard;
+  approvalSafety({ on(_event, handler) { guard = handler; } });
+  const event = {
+    toolName: "mcp__aws_mcp_aws_run_script",
+    input: { aws_profile: "dev", script: "print('review this script')" },
+  };
+  const answers = ["once", "deny", "session", undefined];
+  const ctx = { ...main, ui: { async approve(prompt) {
+    assert.match(prompt.full, /review this script/);
+    assert.match(prompt.full, /"aws_profile": "dev"/);
+    assert.equal(prompt.session, undefined);
+    return answers.shift();
+  } } };
+  assert.equal(await guard(event, ctx), undefined);
+  assert.equal((await guard(event, ctx))?.block, true);
+  assert.equal((await guard(event, ctx))?.block, true);
+  assert.equal((await guard({ ...event, toolName: "mcp__aws_mcp_new_tool" }, ctx))?.block, true);
+  assert.equal((await guard(event, { ...main, hasUI: false }))?.block, true);
+  assert.equal((await guard(event, { ...main, agent: { kind: "sub" } }))?.block, true);
+  assert.equal(await guard({ ...event, toolName: "mcp__ctxpack_pack" }, main), undefined);
+});
+
+test("Bash prompts for explicit AWS commands but not ordinary commands", async () => {
+  let guard;
+  approvalSafety({ on(_event, handler) { guard = handler; } });
+  for (const command of [
+    "aws sts get-caller-identity",
+    "git status && /opt/homebrew/bin/aws s3 ls",
+    "env AWS_PROFILE='dev role' aws ec2 describe-instances",
+    '"/opt/homebrew/bin/aws" --version',
+    "aws-vault exec dev -- aws s3 ls",
+    "sam deploy",
+    "npx cdk deploy",
+    "uvx mcp-proxy-for-aws-cli@latest https://aws-mcp.ap-northeast-1.api.aws/mcp",
+  ]) {
+    const ctx = { ...main, ui: { async confirm(_title, details) {
+      assert.equal(JSON.parse(details).command, command);
+      return false;
+    } } };
+    assert.equal((await guard({ toolName: "bash", input: { command } }, ctx))?.block, true, command);
+  }
+  const approved = { ...main, ui: { async confirm() { return true; } } };
+  assert.equal(await guard({ toolName: "bash", input: { command: "aws s3 ls" } }, approved), undefined);
+  for (const command of ["git status", "printf '%s' aws", "rg AWS_REGION", "cat /tmp/aws"]) {
+    assert.equal(await guard({ toolName: "bash", input: { command } }, main), undefined, command);
+  }
+});

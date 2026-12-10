@@ -1,3 +1,15 @@
+local servers = {
+  "lua_ls",
+  "gopls",
+  "pyright",
+  "ts_ls",
+  "yamlls",
+  "marksman",
+  "terraformls",
+  "buf_ls",
+  "postgres_lsp",
+}
+
 return {
   {
     "williamboman/mason.nvim",
@@ -10,8 +22,7 @@ return {
     dependencies = { "williamboman/mason.nvim" },
     config = function()
       require("mason-lspconfig").setup({
-        -- よく使うのを例示（必要に応じて追加）
-        ensure_installed = { "lua_ls", "gopls", "pyright", "ts_ls", "yamlls", "marksman", "terraformls" },
+        ensure_installed = servers,
       })
     end,
   },
@@ -112,6 +123,17 @@ return {
         capabilities = capabilities,
       })
 
+      vim.lsp.config("buf_ls", {
+        capabilities = capabilities,
+      })
+
+      vim.lsp.config("postgres_lsp", {
+        capabilities = capabilities,
+        -- 専用設定がないリポジトリや単独の SQL ファイルでも起動する。
+        root_markers = { "postgres-language-server.jsonc", ".git" },
+        workspace_required = false,
+      })
+
       -- diffview:// など file:// 以外のスキームのバッファでは LSP を起動させない
       -- （gopls 等が "DocumentURI scheme is not 'file'" エラーを返すのを防ぐ）
       -- LspAttach で detach すると didOpen 送信後になり手遅れなので、
@@ -128,7 +150,7 @@ return {
       end
 
       -- Enable servers
-      vim.lsp.enable({ "lua_ls", "gopls", "pyright", "ts_ls", "yamlls", "marksman", "terraformls" })
+      vim.lsp.enable(servers)
     end,
   },
 }
