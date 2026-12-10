@@ -339,9 +339,13 @@ cd nix/nix-darwin
 sudo darwin-rebuild switch --flake .#personal   # または #work
 ```
 
+`nix/nix-darwin/flake.lock` の inputs は Dependabot (`.github/dependabot.yml`) が週次で更新し、
+全 input をまとめた PR を作る。手動で更新する場合は `make update-lock` (`INPUT=<input>` で個別指定) を使う。
+
 ## Herdr (prefix = Ctrl-P)
 
-Herdr は Nix の flake input `herdrdev/herdr/v0.9.3` として固定して導入する。
+Herdr は Nix の flake input `github:herdrdev/herdr/<tag>` としてリリースタグで導入し、
+新しいタグへの更新は Dependabot が行う。
 設定は `.config/herdr/config.toml`、自作ランチャーは `.config/herdr/scripts/` に置き、
 いずれも `make rebuild PROFILE=...` で `~/.config/herdr/` へ配置される。
 

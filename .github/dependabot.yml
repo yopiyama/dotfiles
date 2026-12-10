@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # flake.lock の inputs を更新する。タグで固定した input (herdr) は flake.nix の
+  # ref も最新のリリースタグへ書き換わる。
+  - package-ecosystem: nix
+    directory: /nix/nix-darwin
+    schedule:
+      interval: weekly
+    groups:
+      flake-inputs:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+      include: scope
