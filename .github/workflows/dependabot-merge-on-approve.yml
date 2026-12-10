@@ -1,0 +1,54 @@
+# Dependabot の PR をリポジトリオーナーが Approve したら auto-merge を有効にする。
+# 必須チェックがなければ即マージし、あれば通過を待ってマージする。
+# Approve 後に Dependabot が push したコミットはレビューしていないため、
+# Approve 時点で head が変わっていれば有効化を失敗させ、有効化後の push では
+# auto-merge を解除する。再度 Approve すれば有効化し直す。
+name: Merge Dependabot PR on owner approval
+
+on:
+  pull_request_review:
+    types: [submitted]
+  # Dependabot が起動した pull_request は書き込み権限のない token になるため、
+  # base ブランチのワークフロー定義で動く pull_request_target を使う。
+  # コードは checkout しない。
+  pull_request_target:
+    types: [synchronize]
+
+permissions: {}
+
+jobs:
+  enable-auto-merge:
+    if: >-
+      github.event_name == 'pull_request_review' &&
+      github.event.review.state == 'approved' &&
+      github.event.review.user.login == github.repository_owner &&
+      github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Enable auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REVIEWED_SHA: ${{ github.event.review.commit_id }}
+        run: gh pr merge "$PR_NUMBER" --auto --merge --match-head-commit "$REVIEWED_SHA"
+
+  disable-auto-merge:
+    if: >-
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.auto_merge != null
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Disable auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr merge "$PR_NUMBER" --disable-auto
