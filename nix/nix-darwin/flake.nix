@@ -16,7 +16,7 @@
 
     # リリースタグで指定し、Dependabot が新しいタグへ ref を更新する。
     herdr = {
-      url = "github:herdrdev/herdr/v0.9.3";
+      url = "github:herdrdev/herdr/v0.9.5";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
