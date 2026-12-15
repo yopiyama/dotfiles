@@ -59,6 +59,10 @@ let
       type = "http";
       url = "https://aws-mcp.ap-northeast-1.api.aws/mcp?oauth=initialize";
     };
+    mcpServers.notion = {
+      type = "http";
+      url = "https://mcp.notion.com/mcp";
+    };
   };
   safetyExtension = ../../../.config/omp/safety.ts;
   workspaceExtension = ../../../.config/omp/workspace-safety.ts;
