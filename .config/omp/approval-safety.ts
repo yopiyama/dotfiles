@@ -5,6 +5,16 @@ import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 // 明示的なコマンド位置だけ検出する。スクリプトや変数展開は解析しない。
 const AWS_COMMAND = /(?:^|[;&|(\n`])\s*(?:(?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|[^\s;&|()`]+)|command|env|exec|npx|uvx)\s+)*["']?(?:[^\s"';&|()`<>]*\/)?(?:aws(?:-vault)?|sam|cdk|eksctl|mcp-proxy-for-aws(?:-cli)?)(?:@latest)?(?=["']?(?:$|[\s;&|()`<>]))/;
 
+const NOTION_FETCH_SEARCH_TOOLS: Record<string, true> = {
+  mcp__notion_fetch: true,
+  mcp__notion_search: true,
+  mcp__notion_ai_search: true,
+  mcp__notion_connector_search: true,
+  mcp__notion_memory_search: true,
+  mcp__notion_search_agents: true,
+  mcp__notion_search_sessions: true,
+};
+
 function sameDirectory(left: string, right: string) {
   try {
     return realpathSync(left) === realpathSync(right);
@@ -30,11 +40,16 @@ export default function approvalSafety(pi: ExtensionAPI) {
 
     const command = event.input.command;
     const awsCommand = event.toolName === "bash" && typeof command === "string" && AWS_COMMAND.test(command);
+    // Fetch/Search は通常の承認ポリシー（write モードでは自動承認）に委ねる。
+    if (Object.hasOwn(NOTION_FETCH_SEARCH_TOOLS, event.toolName)) return;
     // サーバーのツール一覧が更新されても、新しいツールを自動承認しない。
-    if (!awsCommand && !event.toolName.startsWith("mcp__aws_mcp_")) return;
+    const service = awsCommand || event.toolName.startsWith("mcp__aws_mcp_") ? "AWS"
+      : event.toolName.startsWith("mcp__notion_") ? "Notion"
+      : undefined;
+    if (!service) return;
 
     if (ctx.agent?.kind === "main" && ctx.hasUI) {
-      const title = awsCommand ? "Allow AWS shell command?" : `Allow AWS MCP tool: ${event.toolName}?`;
+      const title = awsCommand ? "Allow AWS shell command?" : `Allow ${service} MCP tool: ${event.toolName}?`;
       const details = JSON.stringify(event.input, null, 2);
       const allowed = ctx.ui.approve
         ? await ctx.ui.approve({
@@ -44,6 +59,6 @@ export default function approvalSafety(pi: ExtensionAPI) {
         : await ctx.ui.confirm(title, details);
       if (allowed === true) return;
     }
-    return { block: true, reason: "Safety: AWS commands and AWS MCP calls require approval for each invocation." };
+    return { block: true, reason: `Safety: ${awsCommand ? "AWS commands" : `${service} MCP calls`} require approval for each invocation.` };
   });
 }
