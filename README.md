@@ -136,11 +136,14 @@ Advisor はモデル割り当て後に `/advisor on` で有効化する。`work`
   配布元は flake input（mattpocock/skills、obsidianmd/obsidian-skills、k16shikano の gist、
   crit、ponytail）で、`make update` のたびに最新版を取り込む。Vault の操作は
   `obsidian-safe-ops`（Codex 用に配置した `obs.sh`）を使う。ponytail は拡張を読み込まず、スキルだけ使う。
-- MCP は `omp.nix` から `~/.omp/agent/mcp.json` を配置する（ctxpack と AWS MCP）。
+- MCP は `omp.nix` から `~/.omp/agent/mcp.json` を配置する（ctxpack、AWS MCP、Notion MCP）。
   ctxpack は pack / pack_content / stats を都度確認、reset_stats は拒否する。
   AWS MCP は東京 (`ap-northeast-1`) のエンドポイントに HTTP で直接接続する。
   初回は `/mcp reauth aws-mcp` を実行し、ブラウザーで AWS にサインインしてアクセスを許可する。
-  AWS MCP のツール呼び出しは参照系も含めて都度確認する。
+  Notion MCP は [公式エンドポイント](https://mcp.notion.com/mcp) に HTTP で接続する。
+  初回は `/mcp reauth notion` を実行し、ブラウザーで接続するワークスペースを選んでアクセスを許可する。
+  Notion MCP の Fetch・Search 系は、既定の承認モードで自動承認する。
+  それ以外の Notion MCP ツールと AWS MCP のツールは都度確認する。
 - 対象サービスの MCP が設定されていれば、未接続でも別の手段へ自動では切り替えない。
   認証が必要なら、まず `/mcp reauth <server>` などの手順を案内する。
   これはエージェントへの作業指示であり、`eval` などの実行権限は変更しない。

@@ -111,27 +111,39 @@ test("Bash cannot carry a project-scoped approval to another cwd", async t => {
   assert.equal((await task("/tmp", undefined))?.block, true);
 });
 
-test("AWS MCP execution requires one-time approval even for newly discovered tools", async () => {
+test("AWS and Notion MCP tools outside the allowlist require one-time approval", async () => {
   let guard;
   approvalSafety({ on(_event, handler) { guard = handler; } });
-  const event = {
-    toolName: "mcp__aws_mcp_aws_run_script",
-    input: { aws_profile: "dev", script: "print('review this script')" },
-  };
-  const answers = ["once", "deny", "session", undefined];
-  const ctx = { ...main, ui: { async approve(prompt) {
-    assert.match(prompt.full, /review this script/);
-    assert.match(prompt.full, /"aws_profile": "dev"/);
-    assert.equal(prompt.session, undefined);
-    return answers.shift();
-  } } };
-  assert.equal(await guard(event, ctx), undefined);
-  assert.equal((await guard(event, ctx))?.block, true);
-  assert.equal((await guard(event, ctx))?.block, true);
-  assert.equal((await guard({ ...event, toolName: "mcp__aws_mcp_new_tool" }, ctx))?.block, true);
-  assert.equal((await guard(event, { ...main, hasUI: false }))?.block, true);
-  assert.equal((await guard(event, { ...main, agent: { kind: "sub" } }))?.block, true);
-  assert.equal(await guard({ ...event, toolName: "mcp__ctxpack_pack" }, main), undefined);
+  for (const [prefix, tool, input] of [
+    ["mcp__aws_mcp_", "aws_run_script", { aws_profile: "dev", script: "print('review this script')" }],
+    ["mcp__notion_", "update_page", { page_id: "test-page", title: "Review this change" }],
+  ]) {
+    const event = { toolName: prefix + tool, input };
+    const answers = ["once", "deny", "session", undefined];
+    const ctx = { ...main, ui: { async approve(prompt) {
+      assert.ok(prompt.full.includes(JSON.stringify(input, null, 2)));
+      assert.equal(prompt.session, undefined);
+      return answers.shift();
+    } } };
+    assert.equal(await guard(event, ctx), undefined, event.toolName);
+    assert.equal((await guard(event, ctx))?.block, true, event.toolName);
+    assert.equal((await guard(event, ctx))?.block, true, event.toolName);
+    assert.equal((await guard({ ...event, toolName: prefix + "new_tool" }, ctx))?.block, true);
+    assert.equal((await guard(event, { ...main, hasUI: false }))?.block, true);
+    assert.equal((await guard(event, { ...main, agent: { kind: "sub" } }))?.block, true);
+  }
+  assert.equal(await guard({ toolName: "mcp__ctxpack_pack", input: {} }, main), undefined);
+});
+
+test("Notion Fetch and Search bypass the one-time prompt, but similar names do not", async () => {
+  let guard;
+  approvalSafety({ on(_event, handler) { guard = handler; } });
+  const ctx = { ...main, ui: { async approve() { assert.fail("Unexpected approval prompt"); } } };
+  for (const name of ["fetch", "search", "ai_search", "connector_search", "memory_search", "search_agents", "search_sessions"]) {
+    assert.equal(await guard({ toolName: `mcp__notion_${name}`, input: {} }, ctx), undefined, name);
+  }
+  const reject = { ...main, ui: { async approve() { return "deny"; } } };
+  assert.equal((await guard({ toolName: "mcp__notion_search_and_replace", input: {} }, reject))?.block, true);
 });
 
 test("Bash prompts for explicit AWS commands but not ordinary commands", async () => {
