@@ -59,8 +59,9 @@ symlink 作成の実体は `scripts/link.sh`。単体実行 (`scripts/link.sh`,
 `.zshenv.sample`)、既存の場合は触らない — `COPIES` を参照。
 
 Claude 用スキルの実体は `.claude/skills/` に保管しているが、`~/.claude/skills` への
-リンクは現在コメントアウトしている。OMP は `~/.codex/skills/` を再利用し、選択した
-モデルが Claude でも Codex でも同じスキルを使う。Codex 側が共有するスクリプトの
+リンクは現在コメントアウトしている。OMP は `~/.codex/skills/` を読まないため、Codex 用の
+スキルのうち OMP でも使うものは `omp.nix` の `ompSkills` から `SKILL.md` を参照させる
+（後述）。Codex 側が共有するスクリプトの
 source はリポジトリ内の実体を直接参照しており、このリンクの有無には依存しない。
 
 ### Codex
@@ -135,7 +136,9 @@ Advisor はモデル割り当て後に `/advisor on` で有効化する。`work`
 - OMP で使うスキルは `omp.nix` の `ompSkills` で選び、`skills.customDirectories` に渡す。
   配布元は flake input（mattpocock/skills、obsidianmd/obsidian-skills、k16shikano の gist、
   crit、ponytail）で、`make update` のたびに最新版を取り込む。Vault の操作は
-  `obsidian-safe-ops`（Codex 用に配置した `obs.sh`）を使う。ponytail は拡張を読み込まず、スキルだけ使う。
+  `obsidian-safe-ops`（Codex 用に配置した `obs.sh`）を使う。PR レビューコメントの扱いは
+  `pr-comments` と `pr-review-triage` を使い、取得スクリプトは Codex 用に配置したものを共有する。
+  ponytail は拡張を読み込まず、スキルだけ使う。
 - MCP は `omp.nix` から `~/.omp/agent/mcp.json` を配置する（ctxpack、AWS MCP、Notion MCP）。
   ctxpack は pack / pack_content / stats を都度確認、reset_stats は拒否する。
   AWS MCP は東京 (`ap-northeast-1`) のエンドポイントに HTTP で直接接続する。

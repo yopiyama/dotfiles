@@ -51,6 +51,15 @@ let
         name = "obsidian-safe-ops/SKILL.md";
         path = ../../../.codex/skills/obsidian-safe-ops/SKILL.md;
       }
+      # 取得スクリプトは agent-skills.nix が ~/.codex/skills/<name>/scripts/ に置いたものを使う。
+      {
+        name = "pr-comments/SKILL.md";
+        path = ../../../.codex/skills/pr-comments/SKILL.md;
+      }
+      {
+        name = "pr-review-triage/SKILL.md";
+        path = ../../../.codex/skills/pr-review-triage/SKILL.md;
+      }
     ]
   );
   mcpConfig = (pkgs.formats.json { }).generate "omp-mcp.json" {
