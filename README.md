@@ -284,6 +284,7 @@ scripts/
   link.sh              symlink 作成 + Homebrew 本体の準備 (make link の実体)
 .config/nvim/          Neovim。init.lua + lua/ を丸ごと symlink (Nix 管理下に置かない)
 .config/herdr/         Herdr の設定とプロジェクトランチャー。Home Manager の xdg.configFile で管理
+.config/omniwm/        OmniWM の settings.luau。Settings ウィンドウからも書き込むので symlink (本体は omniwm.nix)
 .claude/               Claude Code 設定。agents/ hooks/ は symlink、skills/ は実体のみ保管
 .codex/                Codex 設定。AGENTS.md・rules/ は symlink、config.shared.toml は部分同期の source
 .tmux/                 tmux から呼ぶヘルパー。launch_project.sh = prefix + C-p のプロジェクトランチャー、

@@ -13,6 +13,7 @@
     ./programs/lazygit.nix
     ./programs/mise.nix
     ./programs/obsidian.nix
+    ./programs/omniwm.nix
     ./programs/omp.nix
   ];
 

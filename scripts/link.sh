@@ -42,6 +42,7 @@ scripts/worktree-sync.sh|.local/bin/worktree-sync
 .codex/AGENTS.md|.codex/AGENTS.md
 .config/nvim/init.lua|.config/nvim/init.lua
 .config/nvim/lua|.config/nvim/lua
+.config/omniwm/settings.luau|.config/omniwm/settings.luau
 EOF
 )"
 
