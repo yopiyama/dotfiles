@@ -21,6 +21,14 @@
   home.username = username;
   home.homeDirectory = "/Users/${username}";
 
+  # GUI アプリ (Ghostty, Obsidian, OmniWM 等) を ~/Applications/Home Manager Apps/ に
+  # 置く方式。stateVersion 25.05 の既定 linkApps は store への symlink で、Spotlight や
+  # Raycast の Applications 検索に出てこない。copyApps は実体をコピーするので索引される
+  # (stateVersion 25.11 以降の上流既定)。rebuild を実行するターミナルに
+  # 「App Management (アプリケーションの管理)」権限が必要。
+  targets.darwin.linkApps.enable = false;
+  targets.darwin.copyApps.enable = true;
+
   # Brewfile の brew 行に対応するパッケージ
   # ghostty/mise/lazygit/gh は programs.* が自動で追加するのでここには書かない
   home.packages = with pkgs; [
