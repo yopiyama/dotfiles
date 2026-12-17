@@ -284,7 +284,7 @@ scripts/
   link.sh              symlink 作成 + Homebrew 本体の準備 (make link の実体)
 .config/nvim/          Neovim。init.lua + lua/ を丸ごと symlink (Nix 管理下に置かない)
 .config/herdr/         Herdr の設定とプロジェクトランチャー。Home Manager の xdg.configFile で管理
-.config/omniwm/        OmniWM の settings.luau。Settings ウィンドウからも書き込むので symlink (本体は omniwm.nix)
+.config/omniwm/        OmniWM の settings.luau と init.luau (追加ショートカット)。symlink で管理 (本体は omniwm.nix)
 .claude/               Claude Code 設定。agents/ hooks/ は symlink、skills/ は実体のみ保管
 .codex/                Codex 設定。AGENTS.md・rules/ は symlink、config.shared.toml は部分同期の source
 .tmux/                 tmux から呼ぶヘルパー。launch_project.sh = prefix + C-p のプロジェクトランチャー、
@@ -316,6 +316,23 @@ raycast/               自作 Raycast 拡張 (extensions/) と script command (s
 右 `⌘` はレイヤー専用で、ほかの修飾キーは変換後も残る。たとえば `左Ctrl + 左Option + 右⌘ + [` は `左Ctrl + 左Option + ↑` になる。
 内蔵の右 `⌘` では通常のショートカットは発動しない。左 `⌘` と外付けキーボードの `⌘` は通常どおり使える。
 設定は [`karabiner.nix`](nix/home-manager/programs/karabiner.nix) で管理し、`make rebuild PROFILE=...` で反映する。
+
+### OmniWM のウィンドウ配置
+
+Raycast の Window Management に近い操作を [`init.luau`](.config/omniwm/init.luau) で割り当てている。
+Dwindle では、フォーカス中のタイルを左端または右端に置き、残りのタイルを反対側にまとめる。
+Niri では、列幅を変えて帯の先頭または末尾へ移す。
+フローティング中のウィンドウは、Raycast と同じく画面上の位置とサイズを直接決める。
+
+| キー | 動作 |
+| --- | --- |
+| `⌃⇧⌘←` / `⌃⇧⌘→` | 幅 1/3 で左端 / 右端へ |
+| `⌃⌥⌘←` / `⌃⌥⌘→` | 幅 2/3 で左端 / 右端へ |
+| `⌃⇧⌘↑` | フローティングにして、今のサイズのまま中央へ |
+| `⌃⌥⌘↓` | フローティングにして、幅 1/3・全高で中央へ |
+| `⌃⇧⌘↓` | フローティングとタイルを切り替える (中央に浮かせたウィンドウをタイルへ戻す) |
+
+Raycast 側の同じホットキーは外しておく。`init.luau` は保存すると OmniWM が即座に読み直す。
 
 ## Packages (Nix)
 
