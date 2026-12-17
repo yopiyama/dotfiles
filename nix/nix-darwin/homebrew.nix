@@ -34,7 +34,7 @@
       "hiro-o918/tap/rinkaku"
       "curl"
     ];
-    # nixpkgs と Homebrew の切り分けは CLAUDE.md「パッケージを nixpkgs で入れるか
+    # nixpkgs と Homebrew の切り分けは AGENTS.md「パッケージを nixpkgs で入れるか
     # Homebrew で入れるか」を参照。以下は個別の理由。
     # Codex は更新頻度が高く、Homebrew cask で最新版を追従する。
     # font-hack-nerd-font は home.nix (nixpkgs) へ移行済み。alacritty は廃止。

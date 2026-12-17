@@ -4,7 +4,7 @@
   # OmniWM (Niri/Hyprland 風のタイル型ウィンドウマネージャ)。
   # GUI アプリだが、アプリ内更新は「確認して通知するだけ」で自動インストールはせず、
   # 確認自体も settings.luau の general.updateChecksEnabled で止められるため nixpkgs 側で入れる
-  # (CLAUDE.md「パッケージを nixpkgs で入れるか Homebrew で入れるか」の 3)。
+  # (AGENTS.md「パッケージを nixpkgs で入れるか Homebrew で入れるか」の 3)。
   # 公式リリースの署名済み zip を bsdtar で展開する derivation なので Developer ID 署名が保たれ、
   # アクセシビリティ / 入力監視の許可は更新で store パスが変わっても引き継がれる。
   #
