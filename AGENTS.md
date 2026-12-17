@@ -7,7 +7,7 @@ macOS の設定を Nix と symlink の二層で管理するリポジトリ (stow
 | --- | --- |
 | symlink、パッケージ、Nix 層の構成 | `docs/architecture.md` |
 | `Makefile`、導入手順、flake.lock | `docs/setup.md` |
-| キー操作 (Neovim / Karabiner / OmniWM / Herdr / tmux / OMP) | `docs/keybindings.md` |
+| キー操作 (Neovim / Karabiner / Herdr / tmux / OMP) | `docs/keybindings.md` |
 | `gwt`、`worktree-sync`、`.tmux/`、`.config/herdr/` | `docs/worktree.md`、`docs/herdr-tmux.md` |
 | `.config/omp/`、`omp.nix` | `docs/omp.md` |
 | `.codex/`、`agent-skills.nix` | `docs/codex.md` |

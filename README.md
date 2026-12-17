@@ -27,7 +27,7 @@ make apply PROFILE=work  # 通常の設定反映。rebuild → link → Codex �
 | --- | --- |
 | [docs/setup.md](docs/setup.md) | 導入・設定反映・`make` ターゲット・flake.lock の更新 |
 | [docs/architecture.md](docs/architecture.md) | 二層構成の仕組み、symlink の張り方、パッケージの置き場所 |
-| [docs/keybindings.md](docs/keybindings.md) | Neovim / Karabiner / OmniWM / Herdr / tmux / OMP のキー操作 |
+| [docs/keybindings.md](docs/keybindings.md) | Neovim / Karabiner / Herdr / tmux / OMP のキー操作 |
 | [docs/worktree.md](docs/worktree.md) | `gwt` と `worktree-sync` による Git worktree の運用 |
 | [docs/herdr-tmux.md](docs/herdr-tmux.md) | Herdr の設定と tmux からの移行、tmux (legacy) のランチャー |
 | [docs/omp.md](docs/omp.md) | Oh My Pi の導入・認証・ローカル権限設定・安全設定 |
@@ -50,7 +50,6 @@ scripts/
 docs/                  人間向けの利用方法とキー操作の説明
 .config/nvim/          Neovim。init.lua + lua/ を丸ごと symlink (Nix 管理下に置かない)
 .config/herdr/         Herdr の設定とプロジェクトランチャー。Home Manager の xdg.configFile で管理
-.config/omniwm/        OmniWM の settings.luau と init.luau (追加ショートカット)。symlink で管理 (アプリの導入は omniwm.nix)
 .config/omp/           OMP の共通指示 (RULES.md)・テーマ・拡張 (安全設定・commit)・sandbox プロファイル・検証スクリプト。
                        omp.nix が ~/.omp/agent/ への配置と起動ラッパーで参照する
 .claude/               Claude Code 設定。agents/ hooks/ は symlink、skills/ は実体のみ保管

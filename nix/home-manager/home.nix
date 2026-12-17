@@ -13,7 +13,6 @@
     ./programs/lazygit.nix
     ./programs/mise.nix
     ./programs/obsidian.nix
-    ./programs/omniwm.nix
     ./programs/omp.nix
   ];
 
@@ -21,7 +20,7 @@
   home.username = username;
   home.homeDirectory = "/Users/${username}";
 
-  # GUI アプリ (Ghostty, Obsidian, OmniWM 等) を ~/Applications/Home Manager Apps/ に
+  # GUI アプリ (Ghostty, Obsidian 等) を ~/Applications/Home Manager Apps/ に
   # 置く方式。stateVersion 25.05 の既定 linkApps は store への symlink で、Spotlight や
   # Raycast の Applications 検索に出てこない。copyApps は実体をコピーするので索引される
   # (stateVersion 25.11 以降の上流既定)。rebuild を実行するターミナルに
