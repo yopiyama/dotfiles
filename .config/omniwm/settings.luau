@@ -910,7 +910,7 @@ local settings: OmniWMSettings = {
             id = "overview.closeSelection",
         },
         {
-            binding = "Control+Option+Space",
+            binding = "Unassigned",
             id = "openCommandPalette",
         },
         {
@@ -1024,7 +1024,7 @@ local settings: OmniWMSettings = {
             name = "3",
         },
         {
-            id = "248AA883-2261-4D45-943C-79C0E46A232B",
+            id = "A16006A8-621B-46AD-A716-9BD22B93BC71",
             layoutType = "default",
             monitorAssignment = {
                 type = "main",
@@ -1077,6 +1077,54 @@ local settings: OmniWMSettings = {
     },
     windowSwitcher = {
         enabled = true,
+    },
+    -- Dwindle でウィンドウが 1 枚だけのときの大きさ。比率指定は無く「幅x高さ」の上限として働く
+    -- (各値はそのディスプレイのタイル領域で頭打ちになり、中央に置かれる)。
+    -- 幅 2286 はウルトラワイド (3430) の 2/3。これより狭いディスプレイでは画面いっぱいになる。
+    -- 高さは常に頭打ちさせて全高にする。
+    dwindle = {
+        singleWindowFit = "2286x10000",
+    },
+    appearance = {
+        tabRailAppIcons = true,
+    },
+    statusBar = {
+        showWorkspaceName = true,
+        useWorkspaceId = true,
+        showLayout = true,
+        showAppNames = true,
+    },
+    statusMenu = {
+        hiddenMenuItems = {
+            "advanced",
+            "appRules",
+            "checkForUpdates",
+            "diagnostics",
+            "helpLinks",
+            "openShellFolder",
+            "sponsors",
+        },
+    },
+    workspaceBar = {
+        enabled = true,
+    },
+    commandPalette = {
+        disabledModes = {
+            "clipboard",
+            "commands",
+            "applications",
+            "files",
+        },
+        searchedModes = {
+            "windows",
+            "menu",
+            "applications",
+            "commands",
+            "files",
+        },
+    },
+    quakeTerminal = {
+        provider = "ghostty",
     },
 }
 return settings

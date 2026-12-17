@@ -4,10 +4,11 @@
 --
 -- タイル中のウィンドウ:
 --   Dwindle: フォーカス中のタイルを画面の左/右端に指定の幅で置き、残りのタイルは
---            元の並びのまま反対側に詰める (ウィンドウ 1 枚だけなら何もしない)。
+--            元の並びのまま反対側に詰める。ウィンドウが 1 枚だけならフローティングにして置く。
+--   全画面 (⌃⌘↑) 中のウィンドウは全画面を解除してから配置する。
 --   Niri:    列幅を変えて帯の先頭/末尾へ移す。
 -- フローティング中のウィンドウ: Raycast と同じく画面上の位置とサイズを直接決める。
--- Center 系はウィンドウをフローティングにしてから中央に置く。⌃⇧⌘↓ でタイルへ戻す。
+-- Center 系はウィンドウをフローティングにしてから中央に置く。⌃⌘↓ でタイルへ戻す。
 local wm = omniwm
 
 local function find(list: { any }?, pred: (any) -> boolean): any?
@@ -84,16 +85,17 @@ local function flatten(tree: any, out: { any })
 end
 
 -- ratio は 1 で等分、0〜2 の範囲で、左側 (first) の取り分は ratio / 2。
-local function arrangeDwindle(ctx: ConfigContext, side: "first" | "last", fraction: number)
+-- 並べ替える相手のタイルが無い (ワークスペースにこのウィンドウだけ) ときは false を返す。
+local function arrangeDwindle(ctx: ConfigContext, side: "first" | "last", fraction: number): boolean
     local tree, id = ctx.dwindle, ctx.windowId
     if not tree or not id or #tree.nodes == 0 then
-        return
+        return false
     end
     local root = build(tree.nodes, 1)
     local leaf = findLeaf(root, id)
     local rest = without(root, id)
     if not leaf or not rest then
-        return
+        return false
     end
     local leftShare = if side == "first" then fraction else 1 - fraction
     local nodes: { any } = { { kind = "split", orientation = "horizontal", ratio = 2 * leftShare } }
@@ -111,6 +113,14 @@ local function arrangeDwindle(ctx: ConfigContext, side: "first" | "last", fracti
         nodes = nodes :: any,
     }
     wm.dispatch("dwindle", "replace", replacement)
+    return true
+end
+
+-- OmniWM の全画面 (⌃⌘↑ の Maximize) 中なら先に解除する。Dwindle の並べ替えは全画面中だと拒否される。
+local function leaveFullscreen(win: any)
+    if win.fullscreen == "omniwm" then
+        wm.dispatch(wm.cmd.toggleFullscreen())
+    end
 end
 
 local function edge(side: "first" | "last", fraction: number): ConfigFunction
@@ -120,12 +130,18 @@ local function edge(side: "first" | "last", fraction: number): ConfigFunction
         if not id or not win then
             return
         end
+        local left = if side == "first" then 0 else 1 - fraction
         if win.floating then
             if area then
-                setFloatingFrame(id, area, if side == "first" then 0 else 1 - fraction, fraction)
+                setFloatingFrame(id, area, left, fraction)
             end
         elseif ctx.layout == "dwindle" then
-            arrangeDwindle(ctx, side, fraction)
+            -- 1 枚だけだと Dwindle は必ず画面全体に広げるので、Raycast と同じく
+            -- フローティングにして指定の位置に置く (⌃⌘↓ でタイルへ戻る)。
+            if not arrangeDwindle(ctx, side, fraction) and area then
+                wm.dispatch("window", "toggle-floating", id)
+                setFloatingFrame(id, area, left, fraction)
+            end
         else
             wm.dispatch("window", "set-container-primary-span", id, string.format("%.3f%%", fraction * 100))
             if side == "first" then
@@ -157,14 +173,63 @@ local function center(fraction: number?): ConfigFunction
     end
 end
 
+-- 今いるディスプレイの次 (ディスプレイ一覧の順に循環) へウィンドウを送り、フォーカスも付いていく。
+local function nextDisplay(ctx: ConfigContext)
+    local id, monitors = ctx.windowId, ctx.monitors
+    local display = ctx.placement and ctx.placement.display
+    if not id or not monitors or #monitors < 2 then
+        return
+    end
+    for index, monitor in monitors do
+        if monitor.id == display then
+            wm.dispatch("window", "move-to-workspace", id, { display = monitors[index % #monitors + 1].id })
+            wm.dispatch("window", "focus", id)
+            return
+        end
+    end
+end
+
 -- 押下時のレイアウト・ウィンドウ・ディスプレイ情報を ctx に読み込んでから呼ぶ。
 type Read = "dwindle" | "workspaceWindows" | "placement" | "monitors" | "frames"
 local READS: { Read } = { "dwindle", "workspaceWindows", "placement", "monitors", "frames" }
 
+-- 全画面 (⌃⌘↑) 中のウィンドウは、どの操作でも先に全画面を解除してから処理する。
 local function bind(chord: string, fn: ConfigFunction)
-    wm.keymap.set(chord, fn, { reads = READS })
+    wm.keymap.set(chord, function(ctx)
+        local win = current(ctx)
+        if win then
+            leaveFullscreen(win)
+        end
+        fn(ctx)
+    end, { reads = READS })
 end
 
+local function maximize(ctx: ConfigContext)
+    local id = ctx.windowId
+    local win = current(ctx)
+    if not id or not win then
+        return
+    end
+    if win.floating then
+        -- 同じコールバック内だとタイルへの復帰が終わる前に全画面を試みて空振りするため、少し待つ。
+        wm.dispatch("window", "toggle-floating", id)
+        wm.timer({ afterSeconds = 0.3 }, function()
+            wm.dispatch(wm.cmd.toggleFullscreen())
+        end)
+        return
+    end
+    wm.dispatch(wm.cmd.toggleFullscreen())
+end
+
+local function toggleFloating(ctx: ConfigContext)
+    if ctx.windowId then
+        wm.dispatch("window", "toggle-floating", ctx.windowId)
+    end
+end
+
+-- Left Half / Right Half
+bind("Control+Command+Left Arrow", edge("first", 1 / 2))
+bind("Control+Command+Right Arrow", edge("last", 1 / 2))
 -- First Third / Last Third
 bind("Control+Shift+Command+Left Arrow", edge("first", 1 / 3))
 bind("Control+Shift+Command+Right Arrow", edge("last", 1 / 3))
@@ -174,5 +239,10 @@ bind("Control+Option+Command+Right Arrow", edge("last", 2 / 3))
 -- Center / Center Third
 bind("Control+Shift+Command+Up Arrow", center(nil))
 bind("Control+Option+Command+Down Arrow", center(1 / 3))
--- フローティングとタイルの切り替え (Center 系で浮かせたウィンドウをタイルへ戻す)
-wm.keymap.set("Control+Shift+Command+Down Arrow", wm.cmd.toggleFocusedWindowFloating())
+-- Maximize: OmniWM の全画面 (もう一度押すと元のタイルへ戻る)。OmniWM の全画面は
+-- フローティングのウィンドウには効かないので、浮いていればタイルに戻してから全画面にする。
+wm.keymap.set("Control+Command+Up Arrow", maximize, { reads = READS })
+-- Move to Next Display
+bind("Control+Shift+Command+Down Arrow", nextDisplay)
+-- フローティングとタイルの切り替え (Center 系で浮かせたウィンドウをタイルへ戻す)。Raycast では未使用のキー。
+bind("Control+Command+Down Arrow", toggleFloating)
