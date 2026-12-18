@@ -351,6 +351,7 @@ return {
             vim.keymap.set("n", "<leader>fk", builtin.keymaps, { desc = "Keymaps" })
             vim.keymap.set("n", "<leader>fd", builtin.diagnostics, { desc = "Diagnostics" })
             vim.keymap.set("n", "<leader>fs", builtin.lsp_document_symbols, { desc = "Document symbols" })
+            vim.keymap.set("n", "<leader>fS", builtin.lsp_dynamic_workspace_symbols, { desc = "Workspace symbols" })
             vim.keymap.set("n", "<leader>fr", builtin.resume, { desc = "Resume last picker" })
             -- LSP
             -- Neovim 0.11 標準の gr* マッピング (grr/gra/grn/gri/grt) を削除。
