@@ -55,6 +55,13 @@
       url = "github:DietrichGebert/ponytail";
       flake = false;
     };
+
+    # Neovim のアクティブファイルを OMP に渡す拡張。nvim 側のプラグイン
+    # (.config/nvim/lua/plugins/omp.lua) と同じリリースタグに揃える。
+    omp-nvim = {
+      url = "github:rauls-kjarners/omp.nvim/v3.0.0";
+      flake = false;
+    };
   };
 
   outputs = inputs@{ nixpkgs, nix-darwin, home-manager, herdr, agent-skills, ... }:

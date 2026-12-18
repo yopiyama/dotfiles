@@ -68,6 +68,17 @@ Herdr の公式 OMP 連携拡張も Home Manager で配置する。
 `herdr integration status` で導入状態を確認できる。
 拡張は Herdr と同じ revision に固定するため、`herdr integration install omp` での個別更新は不要。
 
+### Neovim 連携
+
+[omp.nvim](https://github.com/rauls-kjarners/omp.nvim) で、Neovim で開いているファイルとカーソル行 (ビジュアル選択中は行範囲) を OMP に渡す。
+OMP はプロンプトを送るたびに `path:行` を非表示のメッセージとして添え、OMP の画面にも表示する。
+ファイルの中身は送らないため、未保存の変更は伝わらない。
+
+- OMP 側の拡張は flake input `omp-nvim` から起動ラッパーが読み込む。`omp plugin install` は使わない
+- Neovim 側は `.config/nvim/lua/plugins/omp.lua` で入れる。両者は同じリリースタグに固定し、更新するときは flake.nix の ref と `omp.lua` の `tag` を揃えて変える
+- 接続先は、Neovim の作業ディレクトリと起動ディレクトリが完全に一致する OMP。同じディレクトリで複数の OMP を起動すると、全員に同じファイル情報が付く。サブディレクトリで起動した OMP と task subagent には付かない
+- 接続状態は Neovim の `:checkhealth omp` で確認できる
+
 ### 表示
 
 暗色テーマは同梱の `dark-terminal` をベースに、補助テキストのグレーを明るくした `dark-terminal-readable`。
@@ -76,7 +87,7 @@ Herdr の公式 OMP 連携拡張も Home Manager で配置する。
 
 ## 安全設定
 
-安全設定・commit・Herdr 連携の拡張は起動ラッパーが明示的に読み込み、ほかの拡張は自動検出しない。
+安全設定・commit・Herdr 連携・Neovim 連携の拡張は起動ラッパーが明示的に読み込み、ほかの拡張は自動検出しない。
 
 ### sandbox
 

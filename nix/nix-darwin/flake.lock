@@ -162,6 +162,23 @@
         "type": "github"
       }
     },
+    "omp-nvim": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794922131,
+        "narHash": "sha256-yuaepcuGGf4xgJfuaMxAYfY6seSThPa9dK1ws5V1Lhw=",
+        "owner": "rauls-kjarners",
+        "repo": "omp.nvim",
+        "rev": "0cce8bef6d87a5357ed2bf8ab9d96bc0f211349d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rauls-kjarners",
+        "ref": "v3.0.0",
+        "repo": "omp.nvim",
+        "type": "github"
+      }
+    },
     "ponytail": {
       "flake": false,
       "locked": {
@@ -189,6 +206,7 @@
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs",
         "obsidian-skills": "obsidian-skills",
+        "omp-nvim": "omp-nvim",
         "ponytail": "ponytail"
       }
     },
