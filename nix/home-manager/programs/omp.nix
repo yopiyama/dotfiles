@@ -78,6 +78,7 @@ let
   approvalExtension = ../../../.config/omp/approval-safety.ts;
   commitExtension = ../../../.config/omp/commit.ts;
   herdrExtension = inputs.herdr + "/src/integration/assets/omp/herdr-agent-state.ts";
+  ompNvimExtension = inputs.omp-nvim + "/src/extension.ts";
   secretsPolicy = builtins.readFile ../../../.config/omp/secrets.sb;
   sandboxProfile = pkgs.writeText "omp-workspace.sb" (
     secretsPolicy + builtins.readFile ../../../.config/omp/workspace.sb
@@ -281,7 +282,8 @@ let
       -f ${sandboxProfile} ${upstreamOmp} \
       --trusted-extension ${safetyExtension} --trusted-extension ${workspaceExtension} \
       --trusted-extension ${approvalExtension} --trusted-extension ${commitExtension} \
-      --trusted-extension ${herdrExtension} "''${launch_config[@]}" "$@"
+      --trusted-extension ${herdrExtension} --trusted-extension ${ompNvimExtension} \
+      "''${launch_config[@]}" "$@"
   '';
 in
 {

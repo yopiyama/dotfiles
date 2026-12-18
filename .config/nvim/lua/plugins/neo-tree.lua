@@ -33,8 +33,15 @@ return {
             --     position = "50%",
             -- },
             mappings = {
-                -- デフォルトの f (fuzzy_finder) を / に逃がし、<leader>f* を telescope 用に空ける
-                ["f"] = "none",
+                -- f はラベルジャンプ (既定 <C-s> の quick_jump) を 1 打で呼ぶ用に使う。
+                -- 既定の f (filter_on_submit) は使わないので潰し、絞り込みは / で行う。
+                -- config は <C-s> の既定値と同じ。文字列だけで指定すると jump_labels が
+                -- 渡らず quick_jump がエラーになる
+                ["f"] = {
+                    "quick_jump",
+                    desc = "quick_jump",
+                    config = { on_jump = "open_or_toggle", jump_labels = "jfkdlsahgnuvrbytmiceoxwpqz" },
+                },
                 ["/"] = "fuzzy_finder",
                 -- <leader> がスペースなので neo-tree の toggle_node と競合する。
                 -- スペースを無効化し、ディレクトリ開閉は <CR>(Enter) で代用する
