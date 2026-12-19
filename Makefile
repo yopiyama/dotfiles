@@ -27,7 +27,7 @@ CHECK_PROFILE = \
 	fi
 
 .DEFAULT_GOAL := help
-.PHONY: help setup apply install-nix link link-dry codex-sync codex-sync-dry rebuild raycast-build dry-run update update-lock doctor omp-check
+.PHONY: help setup apply install-nix link link-dry codex-sync codex-sync-dry omp-permissions rebuild raycast-build dry-run update update-lock doctor omp-check
 
 # setup は install-nix → link → rebuild の順序に意味がある (link が Homebrew 本体を
 # 用意し、rebuild がその上に cask/brew を宣言的に入れる) ため並列実行させない。
@@ -39,13 +39,14 @@ help:
 	@echo "========================================="
 	@echo ""
 	@echo "  make setup       - 初回セットアップ (install-nix → link → rebuild) *PROFILE 必須"
-	@echo "  make apply       - 通常の設定反映 (rebuild → link → Codex 同期) *PROFILE 必須"
+	@echo "  make apply       - 通常の設定反映 (rebuild → link → Codex 同期・OMP の vault 権限) *PROFILE 必須"
 	@echo "                     UPDATE=1 で先に flake.lock も更新 (update-lock → apply)"
 	@echo "  make install-nix - nix 本体をインストール (導入済みなら何もしない)"
 	@echo "  make link        - symlink 作成 + Homebrew 準備 (scripts/link.sh)"
 	@echo "  make link-dry    - link の内容を表示するだけ (何も変更しない)"
 	@echo "  make codex-sync  - 共有 Codex 設定を ~/.codex/config.toml に反映"
 	@echo "  make codex-sync-dry - Codex 設定の反映予定を表示するだけ"
+	@echo "  make omp-permissions - OMP の vault 書き込み許可を ~/.omp/permissions.d に作成"
 	@echo "  make rebuild     - darwin-rebuild switch → raycast-build *PROFILE 必須"
 	@echo "  make raycast-build - 自作 Raycast 拡張 (raycast/extensions/*) をビルド"
 	@echo "  make dry-run     - darwin-rebuild の評価だけ確認 (activate しない) *PROFILE 必須"
@@ -67,7 +68,7 @@ setup:
 	@$(MAKE) link
 	@$(MAKE) rebuild PROFILE=$(PROFILE)
 
-# 通常の設定反映。link の末尾で Codex の共有設定も同期される。
+# 通常の設定反映。link の末尾で Codex の共有設定と OMP の vault 権限も反映される。
 # UPDATE=1 を付けると先に update-lock で flake.lock を進める (INPUT で input を絞れる)。
 apply:
 	@$(CHECK_PROFILE)
@@ -102,6 +103,9 @@ codex-sync:
 
 codex-sync-dry:
 	@$(DOTFILES_DIR)/scripts/sync-codex-config.sh --dry-run
+
+omp-permissions:
+	@$(DOTFILES_DIR)/scripts/sync-omp-vault.sh
 
 # 初回は darwin-rebuild がまだ存在しないので、flake.lock で固定している nix-darwin を
 # build して、その中の darwin-rebuild で activate する (2 回目以降は PATH のものを使う)。

@@ -130,6 +130,14 @@ else
   "$REPO/scripts/sync-codex-config.sh"
 fi
 
+# OMP の sandbox に Obsidian vault への書き込みを許可する (既存の設定は上書きしない)。
+echo "--- omp permissions ---"
+if [ "$DRY_RUN" -eq 1 ]; then
+  "$REPO/scripts/sync-omp-vault.sh" --dry-run
+else
+  "$REPO/scripts/sync-omp-vault.sh"
+fi
+
 # sample からの bootstrap (git 管理外の実ファイル。無ければコピー、既存なら触らない)
 # "repo 内 sample の相対パス|$HOME からの相対パス"
 COPIES="$(cat <<'EOF'

@@ -18,6 +18,17 @@ let
   # OMP は他エージェントのユーザー設定を読まないため、使うスキルだけを宣言して読み込ませる。
   # 配布元は flake input で、make update で最新版になる。
   skillsFrom = root: map (name: { inherit name; path = root + "/${name}"; });
+  # Codex と共有する自作スキルの SKILL.md。~/.codex/skills/<name>/ のスクリプトを指す
+  # 記述を skill://<name>/ に置き換え、OMP のスキルディレクトリ内のスクリプトを使わせる。
+  codexSkillMd = name: {
+    name = "${name}/SKILL.md";
+    path = pkgs.writeText "${name}-SKILL.md" (
+      builtins.replaceStrings [ "~/.codex/skills/" ] [ "skill://" ]
+        (builtins.readFile (../../../.codex/skills + "/${name}/SKILL.md"))
+    );
+  };
+  # スクリプトの実体は Claude 用と共有する。
+  claudeScript = name: path: { inherit name; path = ../../../.claude/skills + "/${path}"; };
   ompSkills = pkgs.linkFarm "omp-skills" (
     skillsFrom (inputs.mattpocock-skills + "/skills/productivity") [
       "grill-me"
@@ -46,20 +57,14 @@ let
         name = "japanese-tech-writing/SKILL.md";
         path = inputs."k16shikano-japanese-tech-writing" + "/SKILL.md";
       }
-      # obs.sh は agent-skills.nix が ~/.codex/skills/obsidian-safe-ops/scripts/ に置いたものを使う。
-      {
-        name = "obsidian-safe-ops/SKILL.md";
-        path = ../../../.codex/skills/obsidian-safe-ops/SKILL.md;
-      }
-      # 取得スクリプトは agent-skills.nix が ~/.codex/skills/<name>/scripts/ に置いたものを使う。
-      {
-        name = "pr-comments/SKILL.md";
-        path = ../../../.codex/skills/pr-comments/SKILL.md;
-      }
-      {
-        name = "pr-review-triage/SKILL.md";
-        path = ../../../.codex/skills/pr-review-triage/SKILL.md;
-      }
+      (codexSkillMd "obsidian-safe-ops")
+      (claudeScript "obsidian-safe-ops/scripts/obs.sh" "connect-obsidian/scripts/obs.sh")
+      (codexSkillMd "pr-comments")
+      (claudeScript "pr-comments/scripts/fetch-pr-comments.sh" "pr-comments/scripts/fetch-pr-comments.sh")
+      # obs.sh は自身の位置から ../../obsidian-safe-ops/scripts/obs.sh として解決する。
+      (claudeScript "pr-comments/scripts/pr-task-notes.sh" "pr-comments/scripts/pr-task-notes.sh")
+      (codexSkillMd "pr-review-triage")
+      (claudeScript "pr-review-triage/scripts/fetch-pr-comments.sh" "pr-comments/scripts/fetch-pr-comments.sh")
     ]
   );
   mcpConfig = (pkgs.formats.json { }).generate "omp-mcp.json" {

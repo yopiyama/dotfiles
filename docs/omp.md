@@ -8,10 +8,12 @@
 
 ```sh
 # このリポジトリで実行。私用 Mac は PROFILE=personal にする。
-make rebuild PROFILE=work
+make apply PROFILE=work
 # 以降は作業対象のプロジェクトで実行
 omp
 ```
+
+`make apply` (の `make link`) は Obsidian で使っている vault への書き込み許可も作る ([Obsidian Vault への書き込み](#obsidian-vault-への書き込み))。
 
 起動後、`/login` から利用するプロバイダーへ認証し、`/model` のモデル hub で default (実装担当) や Advisor (レビュー担当) を割り当てる。
 Advisor はモデル割り当て後に `/advisor on` で有効化する。
@@ -57,8 +59,9 @@ formula は `/opt/homebrew/bin` にリンクしない。リンクすると、後
 
 OMP で使うスキルは `omp.nix` の `ompSkills` で選び、`skills.customDirectories` に渡す。
 配布元は flake input (mattpocock/skills、obsidianmd/obsidian-skills、k16shikano の gist、crit、ponytail) で、`make update` のたびに最新版を取り込む。
-Vault の操作には `obsidian-safe-ops` スキルを使う (Codex 用に配置した `obs.sh` を呼び出す)。
-PR レビューコメントの扱いは `pr-comments` と `pr-review-triage` を使い、取得スクリプトは Codex 用に配置したものを共有する。
+Vault の操作には `obsidian-safe-ops` スキル、PR レビューコメントの扱いには `pr-comments` と `pr-review-triage` を使う。
+3 つとも Codex と SKILL.md を共有し、`ompSkills` が `~/.codex/skills/<name>/` への参照を `skill://<name>/` に置き換える。
+`obs.sh` などのスクリプトは `ompSkills` の各スキルディレクトリに置くため、`~/.codex` には依存しない。
 ponytail は拡張を読み込まず、スキルだけ使う。
 
 ### Herdr 連携
@@ -157,7 +160,9 @@ Lefthook は、非対話のパイプ実行に対応した Nix 管理版を OMP �
 ### Obsidian Vault への書き込み
 
 `~/.omp/permissions.d/obsidian-vault` に Vault ルートの実パスを 1 行で書く。
-`~` やシンボリックリンクを含まない絶対パスを使う。ホームとその親は指定できない。
+`make link` (`make setup` / `make apply` に含まれる) と `make omp-permissions` は、`obs.sh` と同じく Obsidian のレジストリで開いている Vault (なければ登録順の先頭) からこのファイルを作る。
+既存のファイルは上書きせず、レジストリの Vault と異なれば表示だけする。切り替えるにはファイルを削除して再実行する。
+手で書く場合は `~` やシンボリックリンクを含まない絶対パスを使う。ホームとその親は指定できない。
 ファイルがなければ Vault への書き込み許可は追加せず、不正な設定があれば起動を拒否する。
 
 ```text

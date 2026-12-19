@@ -4,12 +4,13 @@
 
 ```sh
 make setup PROFILE=work    # 初回。install-nix → link → rebuild
-make apply PROFILE=work    # 通常の設定反映。rebuild → link → Codex 同期 (UPDATE=1 で先に flake.lock も更新)
+make apply PROFILE=work    # 通常の設定反映。rebuild → link (UPDATE=1 で先に flake.lock も更新)
 make install-nix           # Nix 本体のインストール (導入済みなら何もしない)
-make link                  # symlink 作成 + Homebrew 本体の準備
+make link                  # symlink 作成 + Homebrew 本体の準備 + Codex 設定同期 + OMP の vault 権限作成
 make link-dry              # 何も変更せず、実行内容だけ表示
 make codex-sync            # 共有 Codex 設定だけを ~/.codex/config.toml に反映
 make codex-sync-dry        # Codex 設定の反映予定だけを表示
+make omp-permissions       # OMP の vault 書き込み許可だけを作成 (docs/omp.md 参照)
 make rebuild PROFILE=work  # darwin-rebuild switch → raycast-build
 make dry-run PROFILE=work  # activate せず評価だけ確認
 make raycast-build         # 自作 Raycast 拡張をビルドして Raycast に反映 (rebuild の最後にも実行)

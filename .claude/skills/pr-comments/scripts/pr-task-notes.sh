@@ -43,7 +43,7 @@
 #           親ノートを Obsidian で開く
 set -euo pipefail
 
-# Claude と Codex の両方で同じスクリプトを使う。各クライアントの skills
+# Claude・Codex・OMP で同じスクリプトを使う。各クライアントの skills
 # ディレクトリから相対的に安全な obs.sh を解決し、どちらにも無ければ止める。
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OBS=""
