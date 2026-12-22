@@ -413,7 +413,7 @@ in
       dev.autoqa = false;
     } // lib.optionalAttrs (username == "yoshiyama") {
       # work で選択済みのモデルと完了済みの初期セットアップを保持する。
-      modelRoles.default = "openai-codex/gpt-6.2-sol";
+      modelRoles.default = "anthropic/claude-opus-5-5";
       setupVersion = 3;
       disabledExtensions = [ "context-file:project:copilot-instructions.md" ];
     };
