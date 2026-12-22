@@ -5,14 +5,46 @@ import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 // 明示的なコマンド位置だけ検出する。スクリプトや変数展開は解析しない。
 const AWS_COMMAND = /(?:^|[;&|(\n`])\s*(?:(?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|[^\s;&|()`]+)|command|env|exec|npx|uvx)\s+)*["']?(?:[^\s"';&|()`<>]*\/)?(?:aws(?:-vault)?|sam|cdk|eksctl|mcp-proxy-for-aws(?:-cli)?)(?:@latest)?(?=["']?(?:$|[\s;&|()`<>]))/;
 
-const NOTION_FETCH_SEARCH_TOOLS: Record<string, true> = {
+// 状態を変えない読み取り系だけを列挙する。他人の予定詳細を読む
+// calendar_list_coworkers_events は意図的に外し、都度確認に残す。
+const NOTION_READ_TOOLS: Record<string, true> = {
   mcp__notion_fetch: true,
   mcp__notion_search: true,
-  mcp__notion_ai_search: true,
   mcp__notion_connector_search: true,
   mcp__notion_memory_search: true,
   mcp__notion_search_agents: true,
   mcp__notion_search_sessions: true,
+  mcp__notion_query_data_sources: true,
+  mcp__notion_query_meeting_notes: true,
+  mcp__notion_query_sessions: true,
+  mcp__notion_get_async_task: true,
+  mcp__notion_get_comments: true,
+  mcp__notion_get_context: true,
+  mcp__notion_get_enabled_skills: true,
+  mcp__notion_get_file_content: true,
+  mcp__notion_get_file_download_urls: true,
+  mcp__notion_get_groups: true,
+  mcp__notion_get_self: true,
+  mcp__notion_get_session_status: true,
+  mcp__notion_get_setup_guide: true,
+  mcp__notion_get_sidebar_tabs: true,
+  mcp__notion_get_suggested_edit: true,
+  mcp__notion_get_teams: true,
+  mcp__notion_get_tool_access: true,
+  mcp__notion_get_users: true,
+  mcp__notion_get_version_changes: true,
+  mcp__notion_view_version: true,
+  mcp__notion_list_pages: true,
+  mcp__notion_list_page_backlinks: true,
+  mcp__notion_list_session_events: true,
+  mcp__notion_read_session_event: true,
+  mcp__notion_wait_session: true,
+  mcp__notion_download_attachment: true,
+  mcp__notion_download_skill: true,
+  mcp__notion_calendar_list_calendars: true,
+  mcp__notion_calendar_list_events: true,
+  mcp__notion_calendar_list_contacts: true,
+  mcp__notion_calendar_list_calendar_resources: true,
 };
 
 function sameDirectory(left: string, right: string) {
@@ -40,8 +72,8 @@ export default function approvalSafety(pi: ExtensionAPI) {
 
     const command = event.input.command;
     const awsCommand = event.toolName === "bash" && typeof command === "string" && AWS_COMMAND.test(command);
-    // Fetch/Search は通常の承認ポリシー（write モードでは自動承認）に委ねる。
-    if (Object.hasOwn(NOTION_FETCH_SEARCH_TOOLS, event.toolName)) return;
+    // 読み取り系は通常の承認ポリシー（write モードでは自動承認）に委ねる。
+    if (Object.hasOwn(NOTION_READ_TOOLS, event.toolName)) return;
     // サーバーのツール一覧が更新されても、新しいツールを自動承認しない。
     const service = awsCommand || event.toolName.startsWith("mcp__aws_mcp_") ? "AWS"
       : event.toolName.startsWith("mcp__notion_") ? "Notion"

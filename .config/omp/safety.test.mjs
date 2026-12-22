@@ -135,15 +135,21 @@ test("AWS and Notion MCP tools outside the allowlist require one-time approval",
   assert.equal(await guard({ toolName: "mcp__ctxpack_pack", input: {} }, main), undefined);
 });
 
-test("Notion Fetch and Search bypass the one-time prompt, but similar names do not", async () => {
+test("Notion read tools bypass the one-time prompt, but similar names and excluded reads do not", async () => {
   let guard;
   approvalSafety({ on(_event, handler) { guard = handler; } });
   const ctx = { ...main, ui: { async approve() { assert.fail("Unexpected approval prompt"); } } };
-  for (const name of ["fetch", "search", "ai_search", "connector_search", "memory_search", "search_agents", "search_sessions"]) {
+  for (const name of [
+    "fetch", "search", "connector_search", "memory_search", "search_agents", "search_sessions",
+    "query_data_sources", "query_meeting_notes", "get_comments", "get_file_download_urls",
+    "view_version", "list_pages", "wait_session", "download_skill", "calendar_list_events",
+  ]) {
     assert.equal(await guard({ toolName: `mcp__notion_${name}`, input: {} }, ctx), undefined, name);
   }
   const reject = { ...main, ui: { async approve() { return "deny"; } } };
-  assert.equal((await guard({ toolName: "mcp__notion_search_and_replace", input: {} }, reject))?.block, true);
+  for (const name of ["search_and_replace", "ai_search", "calendar_list_coworkers_events", "create_file_upload", "get_new_tool"]) {
+    assert.equal((await guard({ toolName: `mcp__notion_${name}`, input: {} }, reject))?.block, true, name);
+  }
 });
 
 test("Bash prompts for explicit AWS commands but not ordinary commands", async () => {

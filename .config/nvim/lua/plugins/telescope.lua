@@ -353,6 +353,46 @@ return {
             vim.keymap.set("n", "<leader>fs", builtin.lsp_document_symbols, { desc = "Document symbols" })
             vim.keymap.set("n", "<leader>fS", builtin.lsp_dynamic_workspace_symbols, { desc = "Workspace symbols" })
             vim.keymap.set("n", "<leader>fr", builtin.resume, { desc = "Resume last picker" })
+
+            local function pick_marks(delete)
+                local opts = {}
+                if delete then
+                    opts.prompt_title = "Delete mark (<CR> to delete)"
+                    local make_entry = require("telescope.make_entry").gen_from_marks(opts)
+                    opts.entry_maker = function(item)
+                        if item.line:match("^[a-zA-Z] ") then
+                            return make_entry(item)
+                        end
+                    end
+                end
+                opts.attach_mappings = function(prompt_bufnr, map)
+                    actions.select_default:replace(function()
+                        local entry = action_state.get_current_picker(prompt_bufnr):get_selection()
+                        if not entry then
+                            return
+                        end
+                        local mark = entry.ordinal:sub(1, 1)
+                        actions.close(prompt_bufnr)
+                        if delete then
+                            vim.cmd.delmarks(mark)
+                        else
+                            -- Telescope の行編集ではなく、標準のマーク移動で桁まで合わせる。
+                            vim.cmd.normal({ "`" .. mark, bang = true })
+                        end
+                    end)
+                    map({ "i", "n" }, "<Esc>", actions.close)
+                    return true
+                end
+                builtin.marks(opts)
+            end
+
+            vim.keymap.set("n", "<leader>m", function()
+                pick_marks(false)
+            end, { desc = "Marks: select and jump" })
+            vim.keymap.set("n", "<leader>dm", function()
+                pick_marks(true)
+            end, { desc = "Marks: select and delete" })
+
             -- LSP
             -- Neovim 0.11 標準の gr* マッピング (grr/gra/grn/gri/grt) を削除。
             -- これらが残っていると "gr" が prefix 扱いになり、timeoutlen 待ちや

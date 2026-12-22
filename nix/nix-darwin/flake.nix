@@ -55,6 +55,10 @@
       url = "github:DietrichGebert/ponytail";
       flake = false;
     };
+    yomiyasu = {
+      url = "github:nanaism/yomiyasu";
+      flake = false;
+    };
 
     # Neovim のアクティブファイルを OMP に渡す拡張。nvim 側のプラグイン
     # (.config/nvim/lua/plugins/omp.lua) と同じリリースタグに揃える。

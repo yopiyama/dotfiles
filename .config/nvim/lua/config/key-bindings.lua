@@ -7,7 +7,6 @@ local M = {}
 vim.g.mapleader = vim.g.mapleader or " "
 
 -- Marks: ma で設定、<leader>Ma でマーク a の行・桁へ移動
--- <leader>m の一覧からの選択は which-key.lua で設定する。
 vim.keymap.set({ "n", "x", "o" }, "<leader>M", "`", { desc = "Marks: jump to mark" })
 
 -- Diagnostics (works even without an attached LSP)
