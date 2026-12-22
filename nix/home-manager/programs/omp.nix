@@ -52,6 +52,7 @@ let
       "ponytail-help"
       "ponytail-review"
     ]
+    ++ skillsFrom (inputs.yomiyasu + "/skills") [ "yomiyasu" ]
     ++ [
       {
         name = "japanese-tech-writing/SKILL.md";
