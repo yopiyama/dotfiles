@@ -8,6 +8,7 @@
 | Encode JWT | JSON Payload を HS256/384/512 で署名 |
 | Convert Datetime | 空欄なら現在時刻。Unix 秒 / ミリ秒 / マイクロ秒 / ナノ秒 (桁数で判別) や日時文字列を Unix・ISO 8601・HTTP Date・相対時間に変換 |
 | Generate UUID | UUID v4 (ハイフンあり / なし)。⌘R で再生成 |
+| Generate Email | 設定した User part + ランダムな小文字英数字 + Domain のアドレスを生成し、コピーして最前面のアプリに貼り付け。ランダム部分の長さは設定で指定 (ローカル部 64 文字・全体 254 文字以内) |
 | URL Encode / Decode | `encodeURIComponent` / `encodeURI` / デコード |
 | Generate Hash | MD5 / SHA-1 / SHA-256 / SHA-384 / SHA-512 (UTF-8 として計算) |
 | Base64 Encode / Decode | 標準 Base64 / Base64URL へのエンコード、両形式のデコード |

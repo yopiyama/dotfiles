@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decodeBase64, decodeHex, encodeHex } from "../src/lib/codec.ts";
 import { parseTimeInput, toLocalIsoString } from "../src/lib/datetime.ts";
+import { generateEmail } from "../src/lib/email.ts";
 import { formatJson } from "../src/lib/json.ts";
 import { decodeJwt, signJwt, verifyJwt } from "../src/lib/jwt.ts";
 import { countText } from "../src/lib/text.ts";
@@ -65,6 +66,32 @@ test("formatJson は数値表記・キー順・文字列内の記号を保つ", 
   );
   assert.equal(formatJson(formatJson(input, "  "), ""), input.replace("[ ]", "[]"));
   assert.throws(() => formatJson("{,}", "  "), SyntaxError);
+});
+
+test("generateEmail は User part + ランダム英数字 + Domain を返す", () => {
+  assert.match(generateEmail("yopiyama+", "@example.com", "8"), /^yopiyama\+[a-z0-9]{8}@example\.com$/);
+  assert.match(generateEmail("yopiyama+", "example.com", "1"), /^yopiyama\+[a-z0-9]@example\.com$/);
+  assert.notEqual(generateEmail("a", "example.com", "32"), generateEmail("a", "example.com", "32"));
+});
+
+test("generateEmail はローカル部 64 文字・全体 254 文字を超える長さを拒否する", () => {
+  assert.equal(generateEmail("yopiyama+", "example.com", "55").indexOf("@"), 64);
+  assert.throws(() => generateEmail("yopiyama+", "example.com", "56"), /1〜55/);
+  assert.throws(() => generateEmail("a".repeat(64), "example.com", "1"), /長すぎます/);
+
+  const longDomain = `${"d".repeat(63)}.${"d".repeat(63)}.${"d".repeat(63)}.${"d".repeat(8)}`; // 200 文字
+  assert.equal(generateEmail("abc", longDomain, "50").length, 254);
+  assert.throws(() => generateEmail("abc", longDomain, "51"), /1〜50/);
+});
+
+test("generateEmail は不正な設定値を拒否する", () => {
+  for (const length of ["", "0", "-1", "1.5", "1e1", "abc"]) {
+    assert.throws(() => generateEmail("yopiyama+", "example.com", length), /整数/, length);
+  }
+  assert.throws(() => generateEmail("a b", "example.com", "8"), /User part/);
+  assert.throws(() => generateEmail("a@b", "example.com", "8"), /User part/);
+  assert.throws(() => generateEmail("a", "exa mple.com", "8"), /Domain/);
+  assert.throws(() => generateEmail("a", "@", "8"), /Domain/);
 });
 
 test("countText は書記素・単語・行・バイトを数える", () => {
