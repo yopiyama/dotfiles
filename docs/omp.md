@@ -37,8 +37,9 @@ OMP は Claude / Codex のユーザー設定 (`~/.claude`、`~/.codex`) を読�
 ツール呼び出しの承認は次のとおり。
 
 - ctxpack は pack / pack_content / stats を都度確認し、reset_stats は拒否する
-- Notion MCP の Fetch・Search 系は、既定の承認モードで自動承認する
-- それ以外の Notion MCP ツールと AWS MCP のツールは都度確認する
+- Notion MCP の読み取り系（Fetch・Search・Query、`get_*`・`list_*` の参照、自分の予定やカレンダー一覧など）は、既定の承認モードで自動承認する
+- 同僚の予定詳細を読む `calendar_list_coworkers_events`、それ以外の Notion MCP ツール、AWS MCP のツールは都度確認する
+- 自動承認する Notion ツールは `.config/omp/approval-safety.ts` に個別に列挙しており、サーバーに追加された新しいツールは都度確認になる
 
 対象サービスの MCP が設定されていれば、エージェントは未接続でも別の手段へ自動では切り替えず、まず `/mcp reauth <server>` などの認証手順を案内する。
 この挙動は `.config/omp/RULES.md` のエージェント向け指示で定めたもので、`eval` などの実行権限による制限ではない。
