@@ -440,5 +440,13 @@ in
       # キー ID は内部で super+* 表記 (cmd は別名として解決されない)。
       "tui.input.submit" = "Super+Enter";
       "tui.input.newLine" = [ "Enter" "Shift+Enter" "Ctrl+J" ];
+      # 承認プロンプトの詳細 (Ctrl+O で展開) は tui.select.pageUp/pageDown でスクロールする。
+      # PageUp/PageDown は手元のキーボードで押しにくいため Ctrl+Up / Ctrl+Down を足す。
+      # 下部のキーヒントは各アクションの先頭のキーを表示するので、Ctrl+Up / Ctrl+Down を先に書く。
+      # tui.select.* はピッカー・設定・ask フォームなど全リスト共通で、そこでも Ctrl+Up / Ctrl+Down がページ送りになる。
+      # 既定の app.transcript.lineUp/lineDown (Ctrl+Up/Down) は tui.screen = fullscreen でだけ効き、
+      # 承認プロンプトが出ている間は、承認プロンプトが先にキーを受け取る。
+      "tui.select.pageUp" = [ "Ctrl+Up" "PageUp" ];
+      "tui.select.pageDown" = [ "Ctrl+Down" "PageDown" ];
     };
 }

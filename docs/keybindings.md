@@ -67,5 +67,6 @@ Herdr で割り当てたキーは次のとおり。tmux からの移行の経緯
 | `Enter` / `Shift+Enter` / `Ctrl+J` | 改行する |
 | `F6` / `Shift+F6` | モデルを次 / 前へ切り替える (Herdr の prefix `Ctrl-P` との衝突を避けるため既定から変更) |
 | `Alt+M` | モデルの役割の割り当て (`/model` と同じ) |
+| `Ctrl+↑` / `Ctrl+↓` | 承認プロンプトの詳細 (`Ctrl+O` で展開) やリストを 1 ページ上 / 下へスクロールする (`PageUp` / `PageDown` も有効)。入力欄に下書きがあるとキーは下書きの編集に回る |
 
 キー設定は `omp.nix` が `~/.omp/agent/keybindings.yml` に配置する。変更を反映するには OMP を再起動する。
