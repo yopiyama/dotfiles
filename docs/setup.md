@@ -52,3 +52,14 @@ Nix 本体は `make install-nix` (公式インストーラ `https://artifacts.ni
 
 `nix/nix-darwin/flake.lock` の inputs は Dependabot (`.github/dependabot.yml`) が週次で更新し、全 input をまとめた PR を作る。
 手動で更新する場合は `make update-lock` (`INPUT=<input>` で個別指定) を使う。
+
+## 依存更新 PR の CI
+
+PR では `.github/workflows/ci.yml` が変更のあった対象だけを検査する。
+
+- `raycast/extensions/<name>/` の変更: その拡張で `npm ci`、`ray build`、`tsc --noEmit`、ESLint、Prettier、(あれば) `npm test`
+- `nix/` の変更: macOS ランナーで全 PROFILE の `darwinConfigurations.<profile>.system` を評価する (ビルドはしない)
+
+合否は最後の `All checks` ジョブにまとまる。
+Dependabot の PR はオーナーが Approve すると auto-merge が有効になる (`dependabot-merge-on-approve.yml`) が、必須チェックが無いと CI を待たずに即マージされる。
+CI の通過を待たせるには、`main` のブランチ保護 (または Ruleset) で `All checks` を必須チェックに指定する。
