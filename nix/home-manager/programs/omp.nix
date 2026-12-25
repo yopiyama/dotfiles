@@ -301,6 +301,7 @@ in
   home.activation.ompConfig = let
     settings = {
       skills.customDirectories = [ "${ompSkills}" ];
+      modelRoles.default = "anthropic/claude-opus-5-6:high";
       defaultThinkingLevel = "high";
       session.worktreeScope = "directory";
       # 公式の /commit と eval commit は使わず、公開 API の拡張だけを有効にする。
@@ -412,8 +413,7 @@ in
       # ツール不具合の自動報告は明示的に無効化する。
       dev.autoqa = false;
     } // lib.optionalAttrs (username == "yoshiyama") {
-      # work で選択済みのモデルと完了済みの初期セットアップを保持する。
-      modelRoles.default = "anthropic/claude-opus-5-5";
+      # work で完了済みの初期セットアップを保持する。
       setupVersion = 3;
       disabledExtensions = [ "context-file:project:copilot-instructions.md" ];
     };
