@@ -20,12 +20,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Agent Skills を Nix store に固定し、Home Manager から Codex へ配置する。
-    agent-skills = {
-      url = "github:Kyure-A/agent-skills-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # flake ではないスキル配布リポジトリ。更新は flake.lock で固定する。
     mattpocock-skills = {
       url = "github:mattpocock/skills";
@@ -68,7 +62,7 @@
     };
   };
 
-  outputs = inputs@{ nixpkgs, nix-darwin, home-manager, herdr, agent-skills, ... }:
+  outputs = inputs@{ nixpkgs, nix-darwin, home-manager, herdr, ... }:
     let
       mkSystem = { profile, username }: nix-darwin.lib.darwinSystem {
         system = "aarch64-darwin";
@@ -82,9 +76,6 @@
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
-            home-manager.sharedModules = [
-              agent-skills.homeManagerModules.default
-            ];
             # scripts/link.sh の symlink 等、既存ファイルと衝突した場合はエラーで止めず
             # *.bak にリネームしてから home-manager 管理下に置き換える
             # (両層で同じパスを管理すると symlink が黙って退避されるので注意)

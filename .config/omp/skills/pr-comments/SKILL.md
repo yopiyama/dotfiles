@@ -9,8 +9,8 @@ Use the fixed scripts below. Do not reimplement their GraphQL queries, task
 file naming, or Obsidian write flow inline.
 
 ```sh
-~/.codex/skills/pr-comments/scripts/fetch-pr-comments.sh
-~/.codex/skills/pr-comments/scripts/pr-task-notes.sh
+skill://pr-comments/scripts/fetch-pr-comments.sh
+skill://pr-comments/scripts/pr-task-notes.sh
 ```
 
 The scripts share `obsidian-safe-ops` for verified vault I/O. For the parent

@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Summarize the current work session into a durable Obsidian handoff note so a later Codex session can resume it without reading the full history.
+description: Summarize the current work session into a durable Obsidian handoff note so a later session can resume it without reading the full history.
 ---
 
 # Session handoff
@@ -23,7 +23,7 @@ ClaudeCode/<project>/Handoff/<timestamp>_<branch>_<topic>.md
 - `<topic>` is a Japanese summary of the session in at most 15 characters;
   replace `/` with `_`.
 
-Use `~/.codex/skills/obsidian-safe-ops/scripts/obs.sh write` with a temporary
+Use `skill://obsidian-safe-ops/scripts/obs.sh write` with a temporary
 body file. Never use raw `obsidian ... content=`. Check `git status --short`
 and recent history when they matter, and always record uncommitted changes.
 
@@ -47,7 +47,7 @@ Keep the note within about 40 lines:
 ## 関連ファイル
 - <path:line> — <説明>
 
-## 注意点・罠
+## 注意点
 - <次のセッションが避けるべきこと>
 ```
 

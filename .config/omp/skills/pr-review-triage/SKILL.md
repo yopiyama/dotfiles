@@ -16,7 +16,7 @@ GitHub へのコメント投稿・Resolve、ファイル書き込みはしない
 コマンドを組み立てず、次の 2 つだけ使う。フルパスのまま実行し、変数に入れない。
 
 ```sh
-~/.codex/skills/pr-review-triage/scripts/fetch-pr-comments.sh [PR番号 | PR URL] [--repo owner/name]
+skill://pr-comments/scripts/fetch-pr-comments.sh [PR番号 | PR URL] [--repo owner/name]
 gh pr view [PR番号 | PR URL] [--repo owner/name] --json commits
 ```
 

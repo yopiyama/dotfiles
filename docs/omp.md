@@ -60,9 +60,9 @@ formula は `/opt/homebrew/bin` にリンクしない。リンクすると、後
 
 OMP で使うスキルは `omp.nix` の `ompSkills` で選び、`skills.customDirectories` に渡す。
 配布元は flake input (mattpocock/skills、obsidianmd/obsidian-skills、k16shikano の gist、crit、ponytail、yomiyasu) で、`make update` のたびに最新版を取り込む。
-Vault の操作には `obsidian-safe-ops` スキル、PR レビューコメントの扱いには `pr-comments` と `pr-review-triage` を使う。
-3 つとも Codex と SKILL.md を共有し、`ompSkills` が `~/.codex/skills/<name>/` への参照を `skill://<name>/` に置き換える。
-`obs.sh` などのスクリプトは `ompSkills` の各スキルディレクトリに置くため、`~/.codex` には依存しない。
+自作スキルは `.config/omp/skills/` に置く。追加するときは `ompSkills` にも名前を書く。
+Vault の操作には `obsidian-safe-ops`、PR レビューコメントの扱いには `pr-comments` と `pr-review-triage`、セッションの引き継ぎには `handoff` と `resume-handoff` を使う。
+`obs.sh` は `obsidian-safe-ops`、PR コメントの取得スクリプトは `pr-comments` に置き、ほかのスキルからは `skill://<name>/scripts/` で参照する。
 ponytail は拡張を読み込まず、スキルだけ使う。
 日本語の下書きを推敲するには `/skill:yomiyasu draft.md を推敲して` と入力する。
 yomiyasu は検査に `python3` を使う。Claude Code 用のフックは読み込まない。

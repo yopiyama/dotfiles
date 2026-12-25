@@ -23,15 +23,11 @@ symlink 作成の実体は `scripts/link.sh`。
 リンク元はスクリプト自身の場所から解決するので、リポジトリはどこに clone してもよい。
 既存の実ファイルは `*.backup-<timestamp>` にバックアップし、別の場所を指す symlink は張り替える。
 
-リンク対象はファイル単位とディレクトリ単位が混在する (`.claude/hooks` や `.config/nvim/lua` はディレクトリ丸ごと)。
+リンク対象はファイル単位とディレクトリ単位が混在する (`.config/nvim/lua` や `.tmux/lib` はディレクトリ丸ごと)。
 管理対象を増やすときは `scripts/link.sh` の `LINKS` を編集する。
 
 `*.sample` から untracked な実ファイルを初回だけ作成する仕組みもある (`~/.tmux/projects.json` ← `.tmux/projects.json.sample`、`~/.zshenv` ← `.zshenv.sample`)。
 コピー先が既にあれば上書きしない。対象は `COPIES` を参照。
-
-Claude 用スキルの実体は `.claude/skills/` に保管しているが、`LINKS` では `~/.claude/skills` へのリンクをコメントアウトしている。
-Codex 用スキルが共有するスクリプトはリポジトリ内の実体を直接参照するため、`~/.claude/skills` のリンクがなくても動く。
-OMP は `~/.codex/skills/` を読まないため、Codex 用のスキルのうち OMP でも使うものは `omp.nix` の `ompSkills` から `SKILL.md` を参照させる ([omp.md](omp.md#スキル))。
 
 ## Nix 層とパッケージの置き場所
 

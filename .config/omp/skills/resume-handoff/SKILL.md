@@ -12,7 +12,7 @@ the current repository state.
 1. Determine the project name from the Git root, or the current directory when
    outside Git.
 2. List `ClaudeCode/<project>/Handoff` with
-   `~/.codex/skills/obsidian-safe-ops/scripts/obs.sh ls`.
+   `skill://obsidian-safe-ops/scripts/obs.sh ls`.
    - If the user named a note, choose the matching one.
    - Otherwise choose the lexicographically latest timestamped note.
    - If none exists, report that and stop.

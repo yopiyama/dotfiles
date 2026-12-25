@@ -10,7 +10,6 @@ macOS の設定を Nix と symlink の二層で管理するリポジトリ (stow
 | キー操作 (Neovim / Karabiner / Herdr / tmux / OMP) | `docs/keybindings.md` |
 | `gwt`、`worktree-sync`、`.tmux/`、`.config/herdr/` | `docs/worktree.md`、`docs/herdr-tmux.md` |
 | `.config/omp/`、`omp.nix` | `docs/omp.md` |
-| `.codex/`、`agent-skills.nix` | `docs/codex.md` |
 
 ## ルール: 二層の管理対象を重ねない
 
@@ -24,7 +23,7 @@ macOS の設定を Nix と symlink の二層で管理するリポジトリ (stow
 symlink のリンク対象は `scripts/link.sh` の `LINKS` 変数で定義する。主なものは次のとおり。
 
 - `.zshrc`, `.p10k.zsh`, `.tmux.conf`, `.config/nvim/init.lua` など単一ファイル
-- `.claude/hooks`, `.config/nvim/lua` などディレクトリ丸ごと
+- `.config/nvim/lua`, `.tmux/lib` などディレクトリ丸ごと
 
 例外として、Herdr の設定 `.config/herdr` は symlink ではなく Home Manager の `xdg.configFile` で配置する。
 
@@ -54,7 +53,7 @@ Nix store は read-only なのでアプリ内の自己更新は必ず失敗す�
 
 ## ルール: `$HOME` 配下ではなくリポジトリ側の実体を編集する
 
-`~/.claude/hooks/*` や `~/.zshrc` などはこのリポジトリへの symlink である。
+`~/.config/nvim/lua/*` や `~/.zshrc` などはこのリポジトリへの symlink である。
 編集・調査の前に `readlink -f` などでリポジトリ内の実パスを確認し、編集はその実パスに対して行う。
 
 理由:
@@ -62,14 +61,11 @@ Nix store は read-only なのでアプリ内の自己更新は必ず失敗す�
 - Write 系ツールによっては symlink を unlink して新規ファイルで置き換えることがあり、その場合 `$HOME` 側で編集すると symlink が壊れてリポジトリと乖離する。
 - リポジトリパスで編集しないと `git diff`/`git status` に変更が乗らず、コミット・レビューの対象にならない。
 
-`~/.claude/settings.json` (グローバル設定) も `scripts/link.sh` の `LINKS` に含まれており、このリポジトリ直下の `.claude/settings.json` への symlink になっている。
-つまりグローバル設定とこのリポジトリのプロジェクト設定は同一ファイルであり、このリポジトリのプロジェクト設定を変えると全プロジェクトのグローバル設定も変わる。
-
 ## ルール: ドキュメントの置き場所
 
 - 利用方法・キー操作・仕様など人間向けの説明は `docs/` の該当ファイルに書く。挙動やキー割り当てを変えたら同じ変更で更新する
 - `README.md` は概要・クイックスタート・ドキュメント索引・ディレクトリ構成だけに留める。新しい `docs/` ファイルを足したら、README の索引とこのファイル冒頭の「作業対象」の表に追加する
-- AI エージェント向けの作業ルールはこのファイルに書く (`CLAUDE.md` はこのファイルを import するだけ)
+- AI エージェント向けの作業ルールはこのファイルに書く
 
 ## ルール: コミットメッセージの書き方
 

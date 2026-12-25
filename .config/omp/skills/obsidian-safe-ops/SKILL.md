@@ -5,7 +5,7 @@ description: Safely read, write, search, move, or open files in the user's Obsid
 
 # Safe Obsidian vault operations
 
-Use `~/.codex/skills/obsidian-safe-ops/scripts/obs.sh` for every vault
+Use `skill://obsidian-safe-ops/scripts/obs.sh` for every vault
 operation. Invoke that path directly; do not assign it to a shell variable.
 
 Requires `obsidian` and `jq` in PATH. Reading, writing, and searching work
@@ -31,18 +31,18 @@ format without accessing the vault, use the format skill alone.
 
 ## Commands
 
-Run `~/.codex/skills/obsidian-safe-ops/scripts/obs.sh --help` for the complete
+Run `skill://obsidian-safe-ops/scripts/obs.sh --help` for the complete
 interface. Paths are relative to the vault root; never pass `path=`, absolute
 paths, or paths containing `..`.
 
 ```sh
 # Read and search
-~/.codex/skills/obsidian-safe-ops/scripts/obs.sh read "Notes/example.md"
-~/.codex/skills/obsidian-safe-ops/scripts/obs.sh search "query" "Notes" 20
+skill://obsidian-safe-ops/scripts/obs.sh read "Notes/example.md"
+skill://obsidian-safe-ops/scripts/obs.sh search "query" "Notes" 20
 
 # Write verified content. Put nontrivial content in a temporary file first.
-~/.codex/skills/obsidian-safe-ops/scripts/obs.sh write "Notes/example.md" /tmp/body.md
-~/.codex/skills/obsidian-safe-ops/scripts/obs.sh append "Notes/example.md" /tmp/body.md
+skill://obsidian-safe-ops/scripts/obs.sh write "Notes/example.md" /tmp/body.md
+skill://obsidian-safe-ops/scripts/obs.sh append "Notes/example.md" /tmp/body.md
 ```
 
 `read`, `write`, `append`, `prepend`, `search`, `grep`, `ls`, and `lint` do not

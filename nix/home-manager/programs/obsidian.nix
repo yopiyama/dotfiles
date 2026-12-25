@@ -13,8 +13,7 @@
 
     # nixpkgs の bin/obsidian は GUI 本体のラッパーで、obsidian-cli は別名になっている。
     # 公式の CLI 登録 (/usr/local/bin/obsidian -> obsidian-cli) や Homebrew cask と同じく
-    # `obsidian` を CLI にそろえる。obs.sh と .claude/settings.json の許可ルールが
-    # `obsidian <subcommand>` を前提にしているため。GUI の起動は `open -a Obsidian` で行う。
+    # `obsidian` を CLI にそろえる。obs.sh が `obsidian <subcommand>` を前提にしているため。GUI の起動は `open -a Obsidian` で行う。
     package = pkgs.obsidian.overrideAttrs (old: {
       postInstall = (old.postInstall or "") + ''
         rm $out/bin/obsidian

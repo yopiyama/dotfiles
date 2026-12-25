@@ -43,19 +43,10 @@
 #           親ノートを Obsidian で開く
 set -euo pipefail
 
-# Claude・Codex・OMP で同じスクリプトを使う。各クライアントの skills
-# ディレクトリから相対的に安全な obs.sh を解決し、どちらにも無ければ止める。
+# 同じ skills ディレクトリにある obsidian-safe-ops の obs.sh を使う。
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OBS=""
-for candidate in \
-  "$SCRIPT_DIR/../../connect-obsidian/scripts/obs.sh" \
-  "$SCRIPT_DIR/../../obsidian-safe-ops/scripts/obs.sh"; do
-  if [ -x "$candidate" ]; then
-    OBS=$candidate
-    break
-  fi
-done
-[ -n "$OBS" ] || { echo "pr-task-notes.sh: obs.sh が見つかりません" >&2; exit 1; }
+OBS="$SCRIPT_DIR/../../obsidian-safe-ops/scripts/obs.sh"
+[ -x "$OBS" ] || { echo "pr-task-notes.sh: obs.sh が見つかりません" >&2; exit 1; }
 
 # コメントブロックの終端を使うため、説明を追加しても --help に内部コードが漏れない。
 usage() { sed -n '2,/^set -euo pipefail$/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; }

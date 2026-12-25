@@ -8,8 +8,8 @@
 #   scripts/link.sh --dry-run
 #
 # - リンク元はこのスクリプト自身の場所 (scripts/) の親から解決するので、clone 先パスに依存しない。
-# - 一部はディレクトリ単位のリンク (.claude/hooks, .config/nvim/lua) なので注意。
-# - $HOME/.claude, $HOME/.config, $HOME/.tmux 自体は実ディレクトリのまま、中身を選択的にリンクする。
+# - 一部はディレクトリ単位のリンク (.config/nvim/lua, .tmux/lib) なので注意。
+# - $HOME/.config, $HOME/.tmux 自体は実ディレクトリのまま、中身を選択的にリンクする。
 # - macOS 標準の bash 3.2 でも動くように書いている。
 set -euo pipefail
 
@@ -31,15 +31,6 @@ LINKS="$(cat <<'EOF'
 .tmux/lib|.tmux/lib
 scripts/gwt.sh|.local/bin/gwt
 scripts/worktree-sync.sh|.local/bin/worktree-sync
-.claude/keybindings.json|.claude/keybindings.json
-.claude/.mcp.json|.claude/.mcp.json
-.claude/settings.json|.claude/settings.json
-# Codex 側を基準に整理中。スキルの実体は保持し、Claude 側への公開だけ止める。
-#.claude/skills|.claude/skills
-.claude/agents|.claude/agents
-.claude/hooks|.claude/hooks
-.codex/rules/default.rules|.codex/rules/default.rules
-.codex/AGENTS.md|.codex/AGENTS.md
 .config/nvim/init.lua|.config/nvim/init.lua
 .config/nvim/lua|.config/nvim/lua
 EOF
@@ -120,15 +111,6 @@ while IFS='|' read -r src dest; do
 done <<EOF
 $LINKS
 EOF
-
-# Codex Desktop は ~/.codex/config.toml に端末固有の UI 状態・project trust 等を追記する。
-# dotfiles の共有設定だけを上書きし、残りの自動生成設定は保つ。
-echo "--- codex config ---"
-if [ "$DRY_RUN" -eq 1 ]; then
-  "$REPO/scripts/sync-codex-config.sh" --dry-run
-else
-  "$REPO/scripts/sync-codex-config.sh"
-fi
 
 # OMP の sandbox に Obsidian vault への書き込みを許可する (既存の設定は上書きしない)。
 echo "--- omp permissions ---"
