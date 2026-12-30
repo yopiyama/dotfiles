@@ -15,9 +15,9 @@ omp
 
 `make apply` (の `make link`) は Obsidian で使っている vault への書き込み許可も作る ([Obsidian Vault への書き込み](#obsidian-vault-への書き込み))。
 
-起動後、`/login` から利用するプロバイダーへ認証し、`/model` のモデル hub で default (実装担当) や Advisor (レビュー担当) を割り当てる。
+起動後、`/login` から利用するプロバイダーへ認証し、`/model` のモデル hub で Advisor (レビュー担当) などを割り当てる。
 Advisor はモデル割り当て後に `/advisor on` で有効化する。
-`work` の既定モデルは `settings.modelRoles.default` で管理する。認証情報は共有設定に含めない。
+default (実装担当) のモデルは `work`・`personal` 共通で、`settings.modelRoles.default` で管理する。認証情報は共有設定に含めない。
 
 OMP は Claude / Codex のユーザー設定 (`~/.claude`、`~/.codex`) を読み込まない。
 プロジェクト内の `.claude/CLAUDE.md` やスキルは、OMP の仕様により読み込まれる。
