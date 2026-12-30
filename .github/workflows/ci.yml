@@ -1,0 +1,128 @@
+# Dependabot などの依存更新 PR を、マージ前にテストする。
+# 変更のあった対象だけを検査し、最後の "All checks" がまとめて合否を出す。
+# 変更対象が無い PR でも "All checks" は成功で終わるので、ブランチ保護の必須チェックには
+# これ 1 つを指定すればよい (パスで絞ったジョブを必須にすると、対象外の PR が止まる)。
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      raycast: ${{ steps.detect.outputs.raycast }}
+      nix: ${{ steps.detect.outputs.nix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # pull_request の HEAD は base とのマージコミットなので、HEAD^1 との差分が PR の変更になる。
+          fetch-depth: 2
+          persist-credentials: false
+      - id: detect
+        run: |
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          echo "$changed"
+          # このワークフロー自体を変えたときは全対象を検査する。
+          all=false
+          if grep -qx '.github/workflows/ci.yml' <<<"$changed"; then all=true; fi
+
+          exts=()
+          for pkg in raycast/extensions/*/package.json; do
+            dir="$(dirname "$pkg")"
+            if [ "$all" = true ] || grep -q "^$dir/" <<<"$changed"; then
+              exts+=("$(basename "$dir")")
+            fi
+          done
+          echo "raycast=$(jq -cn '$ARGS.positional' --args "${exts[@]}")" >> "$GITHUB_OUTPUT"
+
+          nix=false
+          if [ "$all" = true ] || grep -q '^nix/' <<<"$changed"; then nix=true; fi
+          echo "nix=$nix" >> "$GITHUB_OUTPUT"
+
+  # 自作 Raycast 拡張の依存 (npm) 更新で壊れていないかを見る。
+  # ray lint は package.json の検証で raycast.com に問い合わせるため使わず、
+  # 中身の ESLint / Prettier / tsc を直接実行する。
+  raycast:
+    name: Raycast (${{ matrix.extension }})
+    needs: changes
+    if: needs.changes.outputs.raycast != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        extension: ${{ fromJSON(needs.changes.outputs.raycast) }}
+    defaults:
+      run:
+        working-directory: raycast/extensions/${{ matrix.extension }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # mise の globalConfig (node = "lts") に合わせる。
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: raycast/extensions/${{ matrix.extension }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # tsc が参照する raycast-env.d.ts も ray build が生成する。
+      - name: Build
+        run: npx ray build --exit-on-error --non-interactive -o "$RUNNER_TEMP/raycast-build"
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npx eslint src
+      - name: Prettier
+        run: npx prettier --check src
+      - name: Test
+        if: hashFiles(format('raycast/extensions/{0}/test/**', matrix.extension)) != ''
+        run: npm test
+
+  # flake.lock の更新で nix-darwin / home-manager の設定が評価できなくなっていないかを見る。
+  # Linux の Nix では agent-skills-nix の正規表現が評価エラーになるため macOS で動かす。
+  # 評価 (drvPath の算出) までで、ビルドはしない。
+  nix:
+    name: Nix eval
+    needs: changes
+    if: needs.changes.outputs.nix == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Evaluate darwinConfigurations
+        run: |
+          for host in nix/nix-darwin/hosts/*.nix; do
+            profile="$(basename "$host" .nix)"
+            echo "--- $profile ---"
+            nix eval --raw "./nix/nix-darwin#darwinConfigurations.$profile.system.drvPath"
+            echo
+          done
+
+  all-checks:
+    name: All checks
+    needs: [changes, raycast, nix]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do
+            case "$r" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
